@@ -403,13 +403,13 @@ Use the **Incident Response** run ID in the rerun commands. Check that the attem
 
 ## Conclusion
 
-The factory is not a set of Go files to copy. It is a control loop: a maintainer authorizes work, an agent proposes a change, existing checks verify it, and GitHub records the evidence for a merge decision.
+A software factory is a controlled system around a coding agent: a request enters through a traceable work item, the agent receives a bounded repository context, the output is applied and verified, and a human decides which evidence is sufficient to merge or escalate.
 
-Keep your existing CI and bring over the event workflows, the reusable `agent.yml`, and `factory/`. Then adapt `factory/contract.py` to restrict the files an agent may change. Adapt `factory/workflow.py` and `docs.yml` to use your test commands, documentation target, and path filters. Update the smoke check to validate your application instead of the Todo API.
+The example makes that distinction observable. A labeled issue creates a draft pull request. CI, Code Review, and QA evaluate the proposed change independently. Repair consumes only evidence tied to the current commit, and documentation or incident response starts only after a merge or a smoke-test failure. These boundaries do not make the system autonomous; they make human judgment explicit and keep the result reproducible.
 
-If you enable repair, make your pull request CI publish the failure evidence that Repair PR expects. Keep repair as a maintainer-controlled label and require the evidence to match the pull request's current commit.
+The useful unit of adoption is therefore not a complete software-development lifecycle. It is one bounded workflow with a clear trigger, an observable definition of done, scoped permissions, and enough verification to reject an invalid change. Start with the existing CI and test suite, move one issue through the factory, and measure whether the proposed change needs less human rework, not simply whether the model produces code quickly.
 
-Start with one issue that names one behavior and one observable check. That first issue should be enough to evaluate the implementation, the reviewer, and the repair without trusting a model's summary as evidence. Once that loop works, add more roles and more repository rules. Do not give the agent a broader factory until it has completed a small one.
+If this loop works, expand it with one adjacent stage at a time. A wider factory should add cost and responsibility only after it can show which decisions it automates, which failures it detects, and which evidence requires a maintainer. In the example, GitHub records the chain, but the maintainer remains accountable for the merge.
 
 ## References
 
