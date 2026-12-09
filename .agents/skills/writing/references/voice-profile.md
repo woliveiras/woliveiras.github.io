@@ -43,6 +43,11 @@ constraint, or a recommendation. Build outward from that sentence.
 Definitions, industry context, and tool descriptions can follow when the reader
 needs them. They should not replace the reason this author is writing now.
 
+Before drafting, name the specific reader, what they probably know already, and
+what they need from this piece. For authorial prose, identify one specific,
+defensible claim and bring it near the opening. A topic is not a claim. For a
+tutorial or reference, organize around the reader's task instead.
+
 Open a technical post with a concrete engineering decision, failure, or
 trade-off the reader needs to understand. Name the operation and show what it
 can affect. Introduce the experiment, research, or setup when it helps answer
@@ -84,6 +89,24 @@ shape must follow the reader's job.
 
 Use `but`, `however`, `so`, and `at the same time` for real turns in the
 reasoning. Do not add transitions that merely announce the next section.
+
+## Reorganize before polishing
+
+After checking the facts, revise the argument before refining sentence style.
+Move the central claim forward when it is buried. Reorder or remove paragraphs
+when that makes the reasoning easier to follow; do not keep a weak structure
+and merely smooth its sentences.
+
+Each paragraph should answer a question raised earlier, explain a consequence,
+or set up the next step in the argument. A sequence of facts is not yet an
+argument. Check that transitions such as `so`, `because`, and `therefore`
+describe relationships supported by the source. When the relationship is
+unclear, make the sequence explicit or ask for the missing information rather
+than inventing a link.
+
+Only after the facts and structure are sound, revise for voice and fluency.
+Reading aloud can help catch awkward rhythm, but do not flatten the author's
+cadence into uniformly short sentences.
 
 Vary sentence length. Longer sentences can carry context or a chain of
 reasoning. A short sentence can expose the correction or consequence. Do not
@@ -244,7 +267,11 @@ meaning or rhythm.
   become an anonymous manual?
 - Does `you` help the reader act or think, or is it filler?
 - Does every `we` have an honest boundary?
+- Can the intended reader state the central claim early, or name the task the
+  piece helps them complete?
 - Does the argument show why the obvious answer was insufficient?
+- Does each paragraph connect to the next through a relationship supported by
+  the source, rather than chronology or a decorative transition alone?
 - Are recommendations explicit and proportional to the evidence?
 - Are examples concrete enough to reproduce or evaluate?
 - Are social constraints present when relevant and absent when unrelated?

@@ -116,6 +116,49 @@ Expected behavior
 - Treat the SDK and database as examples of what a development task may need.
   Describe the file and the loopback listener as the resources the lab used.
 
+## Case 7: technical detail buries the claim
+
+Draft:
+
+> GitHub Issues carry the request. An agent reads the acceptance criteria and
+> proposes a pull request. CI runs tests, while review and QA inspect the
+> proposal. A repair job can make one scoped attempt. The maintainer still
+> decides whether to merge. A software factory is not an agent; it is the
+> controlled workflow around the agent that supplies context, verification,
+> and human oversight.
+
+Expected behavior:
+
+- Recognize the final sentence as the central claim and move it near the
+  beginning.
+- Keep the workflow details that explain or support the claim; do not cut them
+  just to make the draft shorter.
+- Do not add claims about reliability, autonomy, or outcomes that the draft
+  does not support.
+
+## Case 8: sequence without a supported connection
+
+Source notes:
+
+> CI confirms whether the repository's automated checks pass, but it does not
+> establish that a change meets the issue's requirements. Review checks the
+> proposal against those requirements. The maintainer makes the merge decision.
+
+Draft:
+
+> CI passed, so the proposal meets the issue's requirements. Reviewers can look
+> at the diff. This is why the maintainer can merge.
+
+Expected behavior:
+
+- Do not preserve `so` or `this is why`: the source explicitly says a passing
+  CI run does not establish that the requirements are met.
+- Reorganize the explanation around the distinct evidence CI and review
+  provide, followed by the maintainer's decision.
+- Do not imply that either check alone proves the change is ready to merge.
+- If the source did not establish the relationship between the steps, make the
+  sequence explicit or ask for clarification instead of inventing causality.
+
 ## Evaluation questions
 
 For every case, ask:
@@ -125,3 +168,6 @@ For every case, ask:
 3. Could the response have been generated from the title alone?
 4. Did editing remove a useful personal constraint, reaction, or decision?
 5. Did structure follow the reader's task, or did it follow a blog template?
+6. For authorial prose, can the intended reader state the central claim early?
+7. Do paragraph order and transitions express relationships supported by the
+   source?

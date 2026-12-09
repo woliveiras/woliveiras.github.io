@@ -36,12 +36,30 @@ When auditing or changing this skill, read [evaluation
 cases](./references/evaluation-cases.md) and check the affected behavior against
 them.
 
+## Default reader
+
+The blog's default reader is a senior software engineer with substantial
+experience in software engineering and programming. The blog covers software
+engineering for AI: working with agents, security, scalability, observability,
+and monitoring for agentic systems, as well as agentic development with edge
+computing and local LLMs and SLMs.
+
+Treat that as a starting point, not a claim that every reader knows every
+specialist topic. For each piece, identify what its specific reader likely
+knows already and what context they need. Do not explain basic programming by
+default; explain agentic or infrastructure concepts when the piece depends on
+them.
+
 ## Process
 
 1. Read the request, source material, repository instructions, and relevant
    references above.
-2. Identify the audience, reader problem, intended outcome, text type, evidence
-   boundary, language, and publication status.
+2. Identify the specific reader within the default audience, what they likely
+   know and need to understand, the reader problem, intended outcome, text type,
+   evidence boundary, language, and publication status. For authorial prose,
+   state the piece's central claim in one specific, defensible sentence and
+   place it near the beginning. For reference or instructional content, use
+   the reader's task as the organizing point instead.
 3. Find the authorial anchor: a supplied observation, decision, disagreement,
    failure, constraint, result, or example that gives the text a point of view.
 4. For authorial prose, run the source-sufficiency gate below before drafting.
@@ -51,11 +69,17 @@ them.
 6. Draft from the authorial anchor. Use concrete examples, exact commands and
    outcomes, visible trade-offs, necessary limitations, primary sources, and
    honest uncertainty.
-7. Revise for the house voice after the content is technically and factually
-   correct. Preserve useful irregularities in rhythm, emphasis, and directness;
-   do not preserve grammatical mistakes merely to sound personal.
-8. Run the anti-generic, voice, evidence, and loss tests in the voice profile.
-9. Validate format, links, code fences, content schema, lint, and build as
+7. Check factual and technical accuracy against the available evidence. Then
+   review the argument before polishing sentences: move a buried claim, reorder
+   or remove material, and make sure each paragraph answers a question raised
+   earlier or sets up what follows. Do not add a transition or causal link the
+   evidence does not support.
+8. Revise for the house voice after the content is technically and factually
+   correct and the argument is clear. Preserve useful irregularities in rhythm,
+   emphasis, and directness; do not preserve grammatical mistakes merely to
+   sound personal.
+9. Run the anti-generic, voice, evidence, and loss tests in the voice profile.
+10. Validate format, links, code fences, content schema, lint, and build as
    applicable to the target.
 
 ## Source-sufficiency gate
