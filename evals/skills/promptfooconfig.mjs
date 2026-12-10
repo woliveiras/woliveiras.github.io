@@ -95,7 +95,7 @@ const tests = cases.flatMap((test) => {
 		if (last && (test.check || test.artifact)) {
 			assertions.push({
 				type: "javascript",
-				value: "file://./check-deliverable.mjs",
+				value: "file://./check-deliverable.mjs:checkDeliverable",
 				metric: "Deliverable",
 			});
 		}

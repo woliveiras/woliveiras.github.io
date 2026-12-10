@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import cases from "./cases/writing.mjs";
-import checkDeliverable from "./check-deliverable.mjs";
+import { checkDeliverable, includeArtifact } from "./check-deliverable.mjs";
 
 function passes(caseId, workingDir, output = "I saved the requested file.") {
 	const result = checkDeliverable(output, {
@@ -34,6 +34,12 @@ test("a draft must exist with a boolean false in valid frontmatter", (t) => {
 	const draft = "---\ntitle: Test\npublished: false\n---\nThe parser failed.\n";
 	assert.equal(passes(item.id, workspace, draft), false);
 	write(item.artifact, draft);
+	const saved = includeArtifact("Saved draft.", {
+		vars: { caseId: item.id },
+		metadata: { workingDir: workspace },
+	});
+	assert.ok(saved.includes(draft));
+	assert.ok(saved.includes("Saved draft."));
 	assert.equal(passes(item.id, workspace), true);
 	for (const invalid of ['"false"', "true", "[unclosed"]) {
 		write(item.artifact, draft.replace("false", invalid));

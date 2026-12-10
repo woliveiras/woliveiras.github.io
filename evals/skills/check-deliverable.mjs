@@ -21,7 +21,7 @@ export function includeArtifact(output, context) {
 	return `${output}\n\n--- ${artifact} ---\n${readFileSync(path, "utf8")}`;
 }
 
-export default function checkDeliverable(output, context) {
+export function checkDeliverable(output, context) {
 	const test = cases.get(context.vars.caseId);
 	const workspace = context.providerResponse?.metadata?.workingDir;
 	let answer = output;
