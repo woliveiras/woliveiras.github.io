@@ -16,5 +16,5 @@ declare module "@astro-community/astro-embed-utils" {
 	): (url: string) => Promise<T | undefined>;
 	export const safeGet: (
 		url: string,
-	) => Promise<Record<string, any> | undefined>;
+	) => Promise<Record<string, unknown> | undefined>;
 }
