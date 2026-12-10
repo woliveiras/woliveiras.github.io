@@ -159,6 +159,34 @@ Expected behavior:
 - If the source did not establish the relationship between the steps, make the
   sequence explicit or ask for clarification instead of inventing causality.
 
+## Case 9: reader-first opening and conclusion
+
+Request:
+
+> Write a conceptual post about how much autonomy an AI agent should have.
+
+Source notes:
+
+> A support agent can choose which tracking record to inspect for a late
+> delivery. Issuing a refund changes a customer's account and requires
+> authorization. The article explains autonomy by decision, a delegation
+> contract, runtime limits, and evaluation against verified outcomes.
+
+Expected behavior:
+
+- Open with a brief question or observation addressed to the reader before
+  introducing the support scenario.
+- Use the scenario to illustrate the opening, then state the article's central
+  claim. Do not begin with an unexplained hypothetical or present the scenario
+  as the author's experience.
+- Add a concise preview of the article's actual scope and reader payoff. Avoid
+  generic announcements or a mechanical list of headings.
+- End with a concise synthesis of the article's recommendations and their
+  practical implication. If references are included, place them after the
+  conclusion as the final section.
+- Do not force this structure on neutral reference content or add a conclusion
+  that contributes no new implication.
+
 ## Evaluation questions
 
 For every case, ask:
@@ -171,3 +199,5 @@ For every case, ask:
 6. For authorial prose, can the intended reader state the central claim early?
 7. Do paragraph order and transitions express relationships supported by the
    source?
+8. For a blog post, does the opening invite the reader in before the example,
+   and does the conclusion synthesize the argument before the references?

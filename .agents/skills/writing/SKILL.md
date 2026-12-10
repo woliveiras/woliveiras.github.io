@@ -50,6 +50,10 @@ knows already and what context they need. Do not explain basic programming by
 default; explain agentic or infrastructure concepts when the piece depends on
 them.
 
+For blog posts, use the reader-first opening, concise scope preview, and
+conclusion preference in the voice profile as the default. Adapt it when the
+format or source material calls for a different shape.
+
 ## Process
 
 1. Read the request, source material, repository instructions, and relevant

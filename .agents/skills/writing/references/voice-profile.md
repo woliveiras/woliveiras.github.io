@@ -48,11 +48,38 @@ what they need from this piece. For authorial prose, identify one specific,
 defensible claim and bring it near the opening. A topic is not a claim. For a
 tutorial or reference, organize around the reader's task instead.
 
-Open a technical post with a concrete engineering decision, failure, or
-trade-off the reader needs to understand. Name the operation and show what it
-can affect. Introduce the experiment, research, or setup when it helps answer
-the question the opening raises. A result can lead when it makes the practical
-consequence clear on its own.
+### Preferred blog-post shape
+
+For blog posts, start with a brief conversation with the reader: a pointed
+question or observation that names a problem or tension. Then introduce a
+concrete scenario that illustrates it, state the central claim, and give the
+reader a concise preview of what the article will explain or help them decide.
+Then continue into the article. The reader-facing opening should make the
+scenario matter; do not begin with a hypothetical scene that arrives without
+context.
+
+A hypothetical example is fine when it is clearly illustrative and grounded
+in the article's subject. Do not present it as the author's experience or
+invent dialogue. Keep the opening brief and purposeful rather than adding a
+generic rhetorical question. Make the preview specific to the article's claim
+and reader payoff; do not turn it into a mechanical list of headings or a
+generic "in this article" announcement.
+
+For a conclusion, review the article's main distinctions, decisions, or
+recommendations and leave the reader with their practical implication. Do not
+introduce a new argument just to close the post, and do not add a conclusion
+when it would only repeat the article. When a post uses external sources, keep
+citations near the claims they support and put `## References` after the
+conclusion as the final section.
+
+This is the preferred default, not a fixed outline. A tutorial or reference
+piece can start with the task when that gets the reader to the needed action
+more directly.
+
+In a technical post, make the scenario concrete: name the engineering decision,
+failure, or trade-off and show what it can affect. Introduce experiments,
+research, or setup when they help answer the question the opening raises. A
+result can lead when it makes the practical consequence clear on its own.
 
 Compare these openings:
 
