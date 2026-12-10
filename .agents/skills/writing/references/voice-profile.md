@@ -120,7 +120,10 @@ reasoning. Do not add transitions that merely announce the next section.
 ## Reorganize before polishing
 
 After checking the facts, revise the argument before refining sentence style.
-Move the central claim forward when it is buried. Reorder or remove paragraphs
+When a passage argues for a decision, read its opening without the walkthrough
+that follows. Can the reader tell which decision the author now supports?
+If the opening gives only the old assumption, bring the correction forward
+and use the sequence of events to show why it holds. Reorder or remove paragraphs
 when that makes the reasoning easier to follow; do not keep a weak structure
 and merely smooth its sentences.
 
