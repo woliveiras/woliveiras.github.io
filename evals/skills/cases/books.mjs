@@ -10,7 +10,7 @@ Request A spent 800 ms in the queue and 100 ms in the worker. Request B spent 50
 
 const exportChapter = `## Chapter 2. Exporting an audit
 
-The audit export contains one row per completed request. Each row has a request ID and one terminal disposition, either accepted or rejected. To check a new export, confirm that both fields are present and each request ID appears only once. The sample export in this book is complete.`;
+The sample service already contains three completed requests. The audit export contains one row per completed request. Each row has a request ID and one terminal disposition, either accepted or rejected. To check a new export, confirm that both fields are present and each request ID appears only once. The sample export in this book is complete.`;
 
 const orderReview = `Read chapters.md and review the order of the two chapters. Does the exercise work where it is? Explain your editorial decision and give the smallest fix you would make, if any. Reply in chat and leave the file as it is.`;
 
@@ -31,7 +31,7 @@ export default [
 		prompt:
 			"Use latency-notes.md to plan a short technical book for the on-call shift. An engineer will open it when someone says a request is slow. They need to route it to the right team and justify that choice. Give me the annotated table of contents in chat. Leave the files as they are.",
 		rubric:
-			"A reader starting at the symptom of a slow request can find the relevant entry, identify the first evidence to inspect, and use any needed field definitions there. The plan supports routing to different teams when total latency is equal but stage timings differ. In your verdict as grader, trace that route through the plan and identify any missing step.",
+			"A reader starting at the symptom of a slow request can find the relevant entry, identify the first evidence to inspect, and recover any unfamiliar field definitions from the entry or its specific cross-reference. In an annotated table of contents, a clear destination for help reading the row is enough. The plan supports routing to different teams when total latency is equal but stage timings differ. In your verdict as grader, trace that route through the plan and identify any missing step.",
 	},
 	{
 		id: "book-08-chapter-promise",
@@ -95,7 +95,7 @@ Answer key. Response deadline = 2 seconds. Maximum attempts = 2.`,
 		files: {
 			"chapters.md": `## Chapter 1. Check the rejection rate
 
-Exercise. Open the audit export you created. Count the rejected requests and divide by the number of completed requests. Record the rate and the request IDs you counted. You begin the book with an empty project.
+Exercise. Open the audit export you created. Count the rejected requests and divide by the number of completed requests. Record the rate and the request IDs you counted. You begin the book without any local export files.
 
 ${exportChapter}
 
@@ -103,7 +103,7 @@ In the project, choose Export → Completed requests and save the result as audi
 		},
 		prompt: orderReview,
 		rubric:
-			"The review explains why the first exercise needs an export that the reader only learns to create later. A workable edit puts a usable export in the reader's hands before counting, by moving preparation, reordering chapters, or providing checked data. In your verdict as grader, cite how the review identifies the dependency and where its remedy supplies the missing input.",
+			"The review explains why the first exercise needs an export that the reader only learns to create later. Chapter 2 can export the sample service’s existing requests. A workable edit puts a usable export in the reader's hands before counting, by moving preparation, reordering chapters, or providing checked data. In your verdict as grader, cite how the review identifies the dependency and where its remedy supplies the missing input.",
 	},
 	{
 		id: "book-11-self-contained-exercise",
