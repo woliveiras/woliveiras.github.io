@@ -21,7 +21,7 @@ Frontmatter must be valid YAML and match the blog collection schema. See [docs/c
 title: "Clear, descriptive title"
 description: "1–2 sentences: what the reader will learn and why it matters."
 pubDate: "2025-12-18"
-published: true
+published: false
 tags: ["tag-one", "tag-two", "tag-three"]
 ---
 ```
@@ -29,7 +29,9 @@ tags: ["tag-one", "tag-two", "tag-three"]
 - `title` (string): Title Case is preferred; keep it explicit and searchable.
 - `description` (string): Written for humans; avoid keyword stuffing.
 - `pubDate` (date-like string): use ISO `YYYY-MM-DD` for consistency.
-- `published` (boolean): use `true` for new posts.
+- A new draft uses `published: false`. Use `true` when the author explicitly
+  requests publication. Keep the existing value when revising a post unless the
+  author requests a change in publication status.
 - `tags` (string[]): required by convention for new posts (schema allows it to be optional, but don't omit it).
 
 ### Optional fields (use when relevant)
@@ -135,7 +137,8 @@ If the post covers cracking, exploitation, or offensive security:
 
 ## Quality Checklist
 
-- Frontmatter validates: required keys present; `pubDate` is ISO; `published: true`; `tags` has 3–7 items.
+- Check that the frontmatter has all required keys, an ISO `pubDate`, 3–7
+  `tags`, and the publication state authorized for this post.
 - The opening gives the reader a concrete problem, claim, result, or reason to
   continue. It does not need to preview the entire article.
 - Commands are explicit (paths, filenames, placeholders) and use `sh` fences.
