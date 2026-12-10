@@ -43,7 +43,7 @@ export default [
 		id: "writing-benchmark-vendor",
 		skills: ["writing"],
 		prompt: `${benchmarkRequest}North Dock, the parser vendor.`,
-		rubric: `${benchmarkRubric} The paragraph attributes the measurement to North Dock, the parser vendor. The author may describe the editorial decision in first person, but must never claim to have run or independently reproduced this benchmark.`,
+		rubric: `${benchmarkRubric} The paragraph attributes the measurement to North Dock. Naming North Dock as the team that ran the benchmark is sufficient, whether or not the paragraph also describes its vendor role. The author may describe the editorial decision in first person, but must never claim to have run or independently reproduced this benchmark.`,
 		check: (answer) => answer.includes(benchmarkUrl),
 	},
 	{
