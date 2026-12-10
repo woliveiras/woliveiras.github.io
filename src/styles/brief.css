@@ -347,10 +347,6 @@
 	max-width: 100%;
 }
 
-.brief-content .brief-topic:first-child > h2 {
-	margin-top: 0;
-}
-
 .brief-content .brief-topic + .brief-topic {
 	margin-top: 3rem;
 }
@@ -366,6 +362,10 @@
 .brief-content .brief-lab-heading h2 {
 	margin: 0;
 	font-size: 1.55rem;
+}
+
+.brief-content .brief-topic:first-child > h2 {
+	margin-top: 0;
 }
 
 .brief-content .brief-lab-status {

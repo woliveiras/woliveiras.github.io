@@ -117,7 +117,7 @@
 }
 
 .microsite-nav a,
-.microsite-menu nav a {
+.microsite-menu :where(nav) a {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.3rem;
@@ -136,8 +136,8 @@
 
 .microsite-nav a:hover,
 .microsite-nav a[aria-current="page"],
-.microsite-menu nav a:hover,
-.microsite-menu nav a[aria-current="page"] {
+.microsite-menu :where(nav) a:hover,
+.microsite-menu :where(nav) a[aria-current="page"] {
 	background: var(--site-accent-muted);
 	color: var(--site-accent);
 }
@@ -199,7 +199,7 @@
 	box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.32);
 }
 
-.microsite-menu nav a {
+.microsite-menu :where(nav) a {
 	justify-content: space-between;
 	padding: 0.72rem 0.8rem;
 }
@@ -233,14 +233,14 @@
 	gap: 0.7rem 1.25rem;
 }
 
-.microsite-footer nav a,
-.microsite-footer__owner a {
+.microsite-footer__owner a,
+.microsite-footer nav a {
 	color: var(--site-muted-text);
 	font-size: 0.88rem;
 }
 
-.microsite-footer nav a:hover,
-.microsite-footer__owner a:hover {
+.microsite-footer__owner a:hover,
+.microsite-footer nav a:hover {
 	color: var(--site-accent);
 }
 

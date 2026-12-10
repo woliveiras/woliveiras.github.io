@@ -288,9 +288,6 @@ p + p {
 	line-height: 1.85;
 	font-size: 16px;
 }
-.story-prose p + p {
-	margin-top: 22px;
-}
 .gameplay {
 	padding-block: 90px 75px;
 }
@@ -389,6 +386,9 @@ p + p {
 	margin: 16px 0 22px;
 	max-width: 730px;
 	font-size: 15px;
+}
+.story-prose p + p {
+	margin-top: 22px;
 }
 .site-footer {
 	display: grid;
