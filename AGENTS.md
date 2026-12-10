@@ -33,6 +33,10 @@ details and examples.
   - perform a deeper self-review that checks assumptions, affected files, tests, and risks.
 - For risky, broad, or ambiguous changes, stop and ask for confirmation before editing.
 - After editing, verify with the smallest relevant test, build, typecheck, lint, or manual inspection.
+- After any change under `.agents/skills/`, run `pnpm eval:skills`. When the
+  expected behavior changes, add or update a case that distinguishes the new
+  decision from the regression. Report any cases that could not be evaluated.
+  [Running the skill evals](docs/development.md#editorial-skill-evals)
 - In the final answer, report what was changed, what was verified, and any remaining uncertainty.
 
 ## Documentation Index

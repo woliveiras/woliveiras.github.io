@@ -9,11 +9,44 @@ pnpm dev          # Development server
 pnpm build        # Type-check with astro check, then build, then run pagefind
 pnpm test         # Model and metadata tests
 pnpm test:e2e     # Build isolated fixtures, then test rendering and browser interactions
+pnpm eval:skills  # Run editorial skill evals with Codex and Promptfoo
 pnpm lint         # Run Biome without modifying files
 pnpm lint:fix     # Run biome check and format
 ```
 
 **Critical build sequence:** The build runs `astro check && astro build`, then `postbuild` runs `pagefind` to generate search indexes. Never skip the postbuild step.
+
+## Editorial skill evals
+
+Run `pnpm install` from the repository root. Promptfoo's `openai:codex-sdk`
+provider can use your existing Codex login. For a first login, run `codex login`.
+You can also supply an OpenAI API key through `OPENAI_API_KEY` in your shell.
+The default model for writing and grading is `gpt-6.2-sol`. Set
+`SKILL_EVAL_MODEL` to select a model your account can access. Use the same
+model when comparing two versions of a skill. [Codex provider setup](https://www.promptfoo.dev/docs/providers/openai-codex-sdk/#setup)
+
+```sh
+pnpm eval:skills
+pnpm exec promptfoo view
+```
+
+The command tests the file checks, then runs the editorial requests against
+temporary copies of the skills, repository instructions, docs, and case inputs.
+Promptfoo records the generated manuscript alongside the agent's reply. The
+conversation case retains the first turn when the author supplies missing notes.
+Calibration cases give the same judge known good and bad answers. A failed
+control means the judge's verdict for that criterion needs inspection.
+
+Open the run in Promptfoo and inspect the assertion and the passage or file
+it judged. If the response changed a supplied fact or missed a prerequisite,
+trace the failure back to the skill, source material, or grading criterion.
+If authentication, connectivity, or a provider error interrupted the run,
+restore access and rerun before drawing an editorial conclusion.
+
+Keep the cases in [`evals/skills/cases/`](../evals/skills/cases/). A regression
+case needs the request, the material the writer actually receives, and an
+observable criterion. When a decision depends on one input, add a companion case
+with just that input changed. Keep grading criteria out of the writer's inputs.
 
 ## Browser regression tests
 
