@@ -22,11 +22,11 @@
 		"@astrojs/mdx": "^8.0.3",
 		"@astrojs/rss": "^4.0.19",
 		"@astrojs/sitemap": "^3.7.4",
-		"@astrojs/svelte": "^9.0.1",
+		"@astrojs/svelte": "^9.1.2",
 		"@shikijs/transformers": "^4.5.0",
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/vite": "^4.3.3",
-		"astro": "^7.3.8",
+		"astro": "^7.4.7",
 		"astro-og-canvas": "^0.13.2",
 		"astro-pagefind": "^2.0.1",
 		"canvaskit-wasm": "^0.42.0",
@@ -47,7 +47,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@astrojs/markdown-remark": "7.3.2",
+		"@astrojs/markdown-remark": "7.3.10",
 		"@biomejs/biome": "^2.5.15",
 		"@openai/codex-sdk": "0.169.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",

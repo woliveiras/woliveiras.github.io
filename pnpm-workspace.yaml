@@ -5,6 +5,8 @@ overrides:
   "@opencode-ai/sdk@1.19.6>cross-spawn": "^7.1.1"
   "engine.io-client@6.6.8>ws": "^8.23.0"
   "@xmldom/xmldom@<0.9.12": "^0.9.12"
+  # SVGO 4 and cheerio-select 2 still depend on older selector parsers.
+  "css-what@<8.1.0": "^8.1.0"
   devalue: ">=5.8.1"
   "esbuild@<0.28.1": "^0.28.1"
   # 0.18.11 was deprecated after an accidental release with breaking changes.
