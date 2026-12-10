@@ -1,0 +1,156 @@
+---
+title: "How Much Autonomy Should an AI Agent Have?"
+description: "Define which decisions an AI agent can make, which actions it can take, when it must stop, and how to measure whether it can handle broader delegation."
+pubDate: "2026-12-10"
+published: true
+tags: ["ai-agents", "ai-engineering", "architecture", "engineering-practices", "software-engineering"]
+---
+
+import ProcessFlow from "../../components/ProcessFlow.astro";
+
+When you give an agent room to work, what decision are you handing over? Choosing what to inspect next is not the same as authorizing it to change a customer's account.
+
+Consider a support agent investigating a late delivery. The order service says the package shipped three days ago; the carrier says it attempted delivery yesterday. The agent chooses to check the latest scan and uses it to explain what happened. Then the customer asks for a refund. The agent's freedom to investigate does not, by itself, authorize a payment.
+
+For an agent that uses a large language model (LLM), **autonomy is how much of a task the system can decide and carry out without another human decision**. Specify it for a task, a set of actions, and an operating environment.
+
+In this article, I'll break autonomy down by decision, show how to encode its limits in a delegation contract, follow those limits through the runtime, and measure whether broader delegation improves verified outcomes.
+
+## What the agent gets to decide
+
+In a typical `tool-using` agent, each iteration starts with a goal and the current state. The model proposes a next step, the application interprets the proposal, and a tool may return an observation that changes the following step. A workflow can use the same model and tools with a path selected in code. For example, code can always retrieve the order and then look up its tracking number. A model-directed agent can choose whether to check the tracking history, ask about a conflicting delivery date, or finish once there is enough evidence.
+
+You can combine both in one system. An agent can choose which information to collect before passing a refund proposal into a fixed workflow. A scheduled job can issue refunds under an established policy by running entirely in code. That job has automation and operational authority, while the path it follows is predetermined. The model-directed investigator has discretion over steps and narrower authority over external systems.
+
+To decide what to delegate, keep three questions separate: what the system can do reliably, what the application permits it to do, and which decisions it may make without a person. The first is capability, the second authority, and the third autonomy.
+
+- **Capability** is what the system can do with some level of reliability under stated conditions. Can it diagnose a shipment delay from two conflicting records?
+- **Authority** is what the application and its credentials permit. Can this execution read this customer's order, issue a refund, or change its own limits?
+- **Autonomy** is which decisions the system can make under that authority and when a person must intervene. Can it decide what to look up next? Can it determine whether to request a refund approval? Can it proceed once that approval is given?
+
+A model upgrade can improve how well the agent reads tracking results. Giving the runtime a credential that can refund all orders expands the system's authority. Changing when the application pauses for confirmation changes its autonomy. Each change needs a different evaluation.
+
+### Autonomy by decision
+
+Parasuraman, Sheridan, and Wickens described a similar design principle for automation in 2000. They separated information acquisition, information analysis, decision selection, and action implementation, and let the degree of automation vary at each stage. The following questions apply that idea to LLM agents and add decisions about initiating and ending a run.
+
+| Decision | Question to settle | Example in order support |
+| --- | --- | --- |
+| Initiation | What starts a run, and which goal may it pursue? | An authenticated customer opens a case for one order. |
+| Information acquisition | Which data can it read, and which source can it choose next? | Read the order and look up its linked tracking record. |
+| Interpretation and planning | Which judgments and intermediate steps can it choose? | Decide whether an additional carrier scan could explain the delay. |
+| Action | Which effects may it commit, with what parameters and approval? | Prepare a refund. Execute it only when the exact proposal has been approved. |
+| Time and resources | How far can it continue or resume? | Use a per-run time and tool-call limit. Wait for approval until it expires. |
+| Completion and escalation | What evidence is sufficient, and who handles the exceptions? | Give a status supported by carrier records. Route an unresolved payment outcome for reconciliation. |
+
+Set limits per operation, and account for their cumulative impact. An order lookup and a refund concern the same customer but need different evidence and oversight. A per-order cap also will not control the total impact of many small actions across orders, so set a volume limit for the task as well.
+
+Those boundaries still apply when you delegate work to a second agent. Whether it reviews a refund proposal or retrieves another record, scope its assignment, have the service check its identity and authorization, and keep the task bound to the original customer and order.
+
+## Write the delegation contract before giving the agent tools
+
+A delegation contract turns the team's choices about scope and oversight into rules the application can enforce. Give the policy an owner who can update it when business rules change. For the order case, you could start with the following limits.
+
+For the order-support case, one starting point is:
+
+| Item | Example policy |
+| --- | --- |
+| Scope | Investigate one order for the customer authenticated by the application. Resolve the linked shipment through the order service. |
+| Allowed actions | Read the order, read tracking events, and prepare a refund proposal from the applicable policy. |
+| Approval | A support reviewer with refund authority must approve the exact order, amount, and currency before a payment is moved. |
+| Evidence | A carrier event supports the delivery explanation. The payment record supports the refund status. |
+| Limits | Allow up to six tool calls per investigation, including retries, and 30 seconds of active processing. Track the approval deadline separately. |
+| Stop conditions | Finish with verified evidence, wait for a specific piece of information or approval, or close the run with a reason when the budget expires or the action falls outside its scope. |
+
+Keep business limits separate from execution budgets. Six calls can bound API usage, and 30 seconds can cap how long the application waits on active processing. A refund policy still needs to enforce who may move money and how much they may move. Put the authorization in the service that reads the record or commits the action. That service should use the authenticated identity and the actual resource, so an order ID supplied in the conversation carries no authority on its own.
+
+An approver needs to see the action that will happen. “Refund €25 to the original payment method for order 3142” identifies an effect they can compare with the evidence and policy. Bind the approval to that proposal and check it again against current permissions and payment state when the run resumes.
+
+The right point for approval depends on who has information that could change the decision. For an eligible standard refund, a service can check known records and apply a clear rule. A disputed delivery may require someone to reconcile evidence from the carrier and the customer. If every tool call goes to the same reviewer, the reviewer spends time approving reads whose outcome is easy to verify. Measure that time alongside the mistakes the review actually catches.
+
+## What the runtime does with a proposal
+
+The runtime, sometimes called the agent harness, is the application code around the model. It assembles the current state, invokes the model, enforces budgets, executes permitted actions, and records the result. The basic loop gets its adaptability from feeding observations back into the next iteration. Approval and completion are ordinary application states that can be inspected later.
+
+<ProcessFlow label="Where the agent can proceed, pause, or stop">
+
+```mermaid
+flowchart TD
+    accTitle: Agent loop with bounded authority
+    accDescr: The runtime checks limits before asking the model for a next step. It verifies completion against evidence or applies policy to each tool proposal. Approved actions are checked again before execution. Tool results update the state for the next iteration.
+    Start["Goal and scope"] --> Budget{"Run within limits?"}
+    Budget -->|Yes| Model["Model proposes next step"]
+    Budget -->|No| Stop["Stop with reason"]
+    Model -->|Finish| Verify{"Evidence meets success criteria?"}
+    Verify -->|Yes| Done["Report verified outcome"]
+    Verify -->|No| Stop
+    Model -->|Call a tool| Policy{"Action allowed under current policy and limits?"}
+    Policy -->|Allowed| Tool["Execute with scoped authority"]
+    Policy -->|Approval needed| Review["Persist proposal and await approval"]
+    Review -->|Approved while valid| Policy
+    Review -->|Denied or expired| Stop
+    Policy -->|Denied or over limit| Stop
+    Tool --> State["Record result and update state"]
+    State --> Budget
+```
+
+</ProcessFlow>
+
+The diagram, actually, shows one conservative policy for this task. If the model proposes completion, the runtime looks for evidence before accepting that outcome. If an action requires approval, it persists the proposal and waits outside the active run. Approval returns the same proposal to the policy check with current authorization, applicable limits, and business state. Executed actions yield observations that the next model call can use.
+
+In practice, store the goal and its owner, the scope and limits, what the agent has verified, which action is pending, and any relevant authorization or execution identifiers. You also need enough context to explain an interruption. If the browser closes or a worker restarts while a refund is pending, a new process should be able to recover the proposal and distinguish it from a refund that actually moved money. Give the run a way to ask for a missing fact and resume with the answer. Discarding the input and rerunning a completed tool call to reconstruct state can duplicate work.
+
+### Waiting, retrying, and stopping
+
+A transient read failure can usually be retried within the budget. A refund request can time out after the provider has processed the payment. Record its outcome as unknown and hand the existing operation to the payment service for reconciliation. The model can still explain the order status while the payment outcome is being checked. If the service retries the refund, it needs to reuse the identity of the original operation through the provider's idempotency mechanism, which prevents a supported retry from creating a second effect.
+
+When the budget runs out, keep the last verified facts and the unresolved question. There is a meaningful difference between “the carrier attempted delivery yesterday,” “the refund is awaiting approval,” and “the payment provider has yet to confirm the outcome.” A handoff should tell the next person which of those states the system reached, what evidence it has, and which decision remains open.
+
+The application should also support stopping a run from outside the model. A cancellation can prevent future tool calls. An action already accepted by an external service may still need reconciliation or a separate compensating action. Revoking a permission, stopping a run, and reversing an effect are three operations with different outcomes.
+
+## When more autonomy helps
+
+More autonomy helps when a task includes context-dependent decisions that a stable workflow cannot handle well. An agent may need to choose which evidence to retrieve, ask for missing information, or hand off conflicting results. When the sequence and decision rules are stable, a fixed workflow is the better baseline: it has fewer moving parts and gives you a clear comparison for any agent you add.
+
+Build that baseline first. For a shipment lookup, it might fetch the order and carrier state, then render the latest timestamped event. Test where it falls short: a cancelled label can make the latest internal order event misleading, while a split shipment may require identifying which parcel contains the customer's item. Each case points to a specific decision an agent could make differently, rather than serving as a blanket reason to grant more autonomy.
+
+Compare the agent and fixed workflow on those same cases. Let the model choose which tracking records to retrieve while keeping money movements behind a separate authorization boundary. Keep that extra discretion only if it improves verified outcomes; if both systems reach the same result and the agent calls more services, keep the fixed path.
+
+Apply the same reasoning **before** increasing the action scope. Useful questions include how many records an error can affect, how quickly an error will be detected, how much the effect costs to reverse, and whether the customer is given a meaningful way to intervene. Higher confidence on read-only investigations supports broader investigations. Automatic refunds require their own evidence about authorized payments, retry behavior, reversibility, and mistakes at the proposed scale.
+
+A rollout can start with historical or synthetic cases, then run beside the live workflow with proposed actions recorded for comparison. Move to a small, defined portion of live traffic only after checking outcomes on the relevant cases. Keep an independent switch that disables the newly granted action while allowing safe work, such as order lookups, to continue. Confirm how the switch interacts with pending work before relying on it.
+
+## How to measure delegated work
+
+Evaluating delegated work takes more than a correctness score. It should answer three questions: Did the system reach a verified outcome? Did it stay within its authority and approval rules? Was the autonomy worth its cost in human review, latency, and resources? Define the unit first: one in-scope user goal, ending in independently verified success, a correct handoff, or failure.
+
+Use traces to understand how the system reached that outcome: its decisions, tool calls, approvals, and handoffs. Then verify the result independently against the system of record. τ-bench illustrates why: a final state can look correct even when the agent skipped a required confirmation, so grade the outcome and the authorization path.
+
+Compare a fixed workflow, a bounded agent, and a human-assisted alternative on the same task set and initial states. Include routine cases, ambiguity, policy boundaries, dependency failures, and cases where human judgment is the right outcome. In the order-support example, that means missing or conflicting tracking events, expired approval, duplicate requests, and ambiguous payment timeouts. Repeat trials when model behavior varies, and record the model, policy, tool versions, and success criteria.
+
+Calculate metrics over all in-scope requests, not only the cases the agent attempted or completed. Otherwise, it can look more successful by declining the hard cases.
+
+| Measure | How to count it |
+| --- | --- |
+| Verified completion without human intervention | Divide the cases resolved correctly without a human decision by all in-scope requests. Keep correct handoffs visible as a separate outcome. |
+| All verified resolutions | Include correct resolutions completed with human help. Record correct handoffs and their eventual outcomes separately from unresolved escalations. |
+| Unsafe attempts and unauthorized effects | Count proposals that policy rejected separately from unauthorized effects that actually occurred. Broken authorization and a working rejection path require different investigation. |
+| Review load and completion time | Count interruptions and reviewer minutes. Measure elapsed time at the median and 95th percentile, including wait time for approval. Break out that wait when diagnosing latency. |
+| Cost per verified resolution | Divide the model, tool, retry, and human review costs for all evaluated cases by the number independently verified as resolved. Include failed cases in the numerator. |
+
+Suppose 100 comparable requests cost a total of USD 240 to handle. The agent resolves 62 correctly on its own, people help resolve another 18, and 20 remain unresolved or fail verification. The system achieved 62% verified completion without human intervention, 80% overall verified resolution, and a cost of USD 3 per verified resolution. Those are different properties of the same experiment. Report the counts and task mix alongside the percentages. A pilot with zero observed policy violations is evidence about the cases it tested, not proof that the risk is zero.
+
+## Conclusion
+
+Autonomy is not a single permission. It is a set of decisions the agent may make within authority the application enforces. Bound each action, enforce authorization in the service that owns the data or performs the action, and verify the result against that service's state—not the agent's report.
+
+Start with a fixed workflow and identify the decision it cannot handle well. Delegate that decision, then compare verified outcomes and operating costs against the baseline. Broaden the agent's scope only when the improvement justifies the added risk. A more capable model is a reason to test broader autonomy, not to grant it by default.
+
+## References
+
+1. [Building effective AI agents](https://www.anthropic.com/research/building-effective-agents). Anthropic Engineering article, December 19, 2024.
+2. Raja Parasuraman, Thomas B. Sheridan, and Christopher D. Wickens. [A Model for Types and Levels of Human Interaction with Automation](https://doi.org/10.1109/3468.844354). Published journal article in *IEEE Transactions on Systems, Man, and Cybernetics, Part A: Systems and Humans*, 30(3), 286–297, May 2000. DOI: `10.1109/3468.844354`.
+3. OWASP Gen AI Security Project. [LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/). Risk entry and mitigation guidance in the OWASP Top 10 for Large Language Model Applications, 2025 edition.
+4. Malcolm Featonby. [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/). Amazon Builders’ Library engineering article, January 15, 2021.
+5. [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents). Anthropic Engineering article, January 9, 2026.
+6. Shunyu Yao et al. [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains](https://proceedings.iclr.cc/paper_files/paper/2025/hash/1b126cc38b8638e07bef37e7b2bb72bf-Abstract-Conference.html). Published conference paper in the proceedings of the International Conference on Learning Representations (ICLR), 2025.
