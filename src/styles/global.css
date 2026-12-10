@@ -52,33 +52,33 @@ svg[id^="mermaid"] {
 	margin: 0 auto;
 }
 
-.isolation-flow .node > .label-container {
-	fill: var(--flow-card) !important;
-	stroke: var(--flow-border) !important;
-	stroke-width: 1.25px !important;
+#file-read-paths .node > .label-container {
+	fill: var(--flow-card);
+	stroke: var(--flow-border);
+	stroke-width: 1.25px;
 	rx: 8px;
 	ry: 8px;
 }
 
-.isolation-flow .node.entry > .label-container {
-	fill: var(--flow-entry) !important;
-	stroke: var(--flow-accent) !important;
+#file-read-paths .node.entry > .label-container {
+	fill: var(--flow-entry);
+	stroke: var(--flow-accent);
 }
 
-.isolation-flow .node.followup > .label-container {
-	fill: var(--flow-surface) !important;
+#file-read-paths .node.followup > .label-container {
+	fill: var(--flow-surface);
 }
 
-.isolation-flow .nodeLabel {
-	color: var(--flow-ink) !important;
+#file-read-paths .nodeLabel {
+	color: var(--flow-ink);
 }
 
-.isolation-flow :is(.flowchart-link, .marker) {
-	stroke: var(--flow-edge) !important;
+#file-read-paths svg.flowchart :is(.flowchart-link, .marker) {
+	stroke: var(--flow-edge);
 }
 
-.isolation-flow .marker {
-	fill: var(--flow-edge) !important;
+#file-read-paths svg.flowchart .marker {
+	fill: var(--flow-edge);
 }
 
 /* Responsive table wrapper: keep tables within the content container

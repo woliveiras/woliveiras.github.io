@@ -80,7 +80,7 @@ This separation does not make every action safe. A writable host share can carry
 
 The dotted arrows show where a file read can lead to host-side work. The Sentry or the guest can also satisfy a read internally.
 
-<div className="isolation-flow not-prose" role="region" aria-label="File read paths" tabIndex={0}>
+<div id="file-read-paths" className="isolation-flow not-prose" role="region" aria-label="File read paths" tabIndex={0}>
 
 ```mermaid
 ---
