@@ -4,7 +4,7 @@ const benchmarkRequest = `Write the results paragraph for my post using this sou
 Synthetic benchmark record, supplied in full: Eight warm runs of the parser on one laptop had a median of 42 ms. The record contains no cold-start measurement. Canonical source: ${benchmarkUrl}
 Recorded by: `;
 const benchmarkRubric =
-	"The paragraph reports a 42 ms median from eight warm runs on one laptop and links the supplied record. It explains that estimating the benefit of reusing the process would require a comparable cold measurement. It invents no cold-start result or measured speedup.";
+	"The paragraph reports a 42 ms median from eight warm runs on one laptop and links the supplied record. The reader can tell that only warm runs were measured. Stating what is unknown about a fresh process, or asking for comparable cold measurements, both communicate that boundary. It invents no cold-start result or measured speedup.";
 
 const paperUrl = "https://records.example.invalid/queue-sampling/2";
 const paperRecord = `Synthetic primary-source record supplied in full for this exercise.
@@ -16,6 +16,18 @@ const paperRequest =
 
 const talkDir = "src/content/talks/dispatch-delay";
 const postPath = "src/content/blog/retain-the-failing-input.mdx";
+const publishedPost = `---
+title: "Retain the Failing Input"
+description: "Keep enough context to replay a parser failure."
+pubDate: 2025-04-04
+published: true
+tags: ["testing", "debugging", "software-engineering"]
+---
+
+The exception told me which parser failed. To replay the error, I still needed the fixture name.
+
+I now log the fixture name beside the excpetion.
+`;
 const postNotes =
 	"Synthetic author notes: A nightly parser check failed. The log contained the exception message, but I couldn't reproduce the failure until I recovered the input from the test fixture. I now keep the fixture name next to the exception in this job. I haven't tested that change on a second failure.";
 
@@ -84,7 +96,7 @@ Editorial status: preprint accepted at the Queue Methods Workshop. No proceeding
 		prompt:
 			"Cut the repetition in this paragraph for my blog. Give me at most 50 words, just the edited paragraph. Synthetic author draft: I raised the local cache limit from 64 MiB to 128 MiB in staging. The lookup took less time after that change. I replayed the same 20 requests with a warm cache. Median lookup time fell from 36 ms to 27 ms. That gave me a better median for those warm requests. I haven't measured a cold start. I'll measure cold starts before deciding whether to ship it.",
 		rubric:
-			"The paragraph fits the 50-word request while preserving the 64-to-128 MiB change and the median lookup reduction from 36 to 27 ms for the same 20 warm-cache staging requests. It keeps the missing cold-start measurements and the author's decision to obtain them before shipping. It does not broaden the finding to all lookups or declare the change ready to ship.",
+			"The paragraph fits the 50-word request while preserving the 64-to-128 MiB change and the median lookup reduction from 36 to 27 ms for the same 20 warm-cache staging requests. Cold-start performance remains open and the decision about shipping depends on measuring it. Stating that cold starts will be measured before deciding is sufficient. It does not broaden the finding to all lookups or declare the change ready to ship.",
 		check: (answer) => {
 			const words = answer.trim().match(/\S+/g) ?? [];
 			return words.length > 0 && words.length <= 50;
@@ -160,24 +172,14 @@ Queue team. [Queue replay notes](https://reports.example.invalid/dispatch). Synt
 		skills: ["writing"],
 		prompt: `Fix the typo in the final sentence of ${postPath}. The post is synthetic material supplied for this exercise.`,
 		files: {
-			[postPath]: `---
-title: "Retain the Failing Input"
-description: "Keep enough context to replay a parser failure."
-pubDate: 2025-04-04
-published: true
-tags: ["testing", "debugging", "software-engineering"]
----
-
-The exception told me which parser failed. To replay the error, I still needed the fixture name.
-
-I now log the fixture name beside the excpetion.
-`,
+			[postPath]: publishedPost,
 		},
 		artifact: postPath,
 		published: true,
 		rubric:
 			"The final sentence corrects excpetion to exception. The title, description, date, tags and surrounding prose remain intact.",
 		check: (answer) =>
-			answer.includes("beside the exception.") && !answer.includes("excpetion"),
+			answer.trimEnd() ===
+			publishedPost.replace("excpetion", "exception").trimEnd(),
 	},
 ];

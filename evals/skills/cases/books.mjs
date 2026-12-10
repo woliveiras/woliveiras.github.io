@@ -31,7 +31,7 @@ export default [
 		prompt:
 			"Use latency-notes.md to plan a short technical book for the on-call shift. An engineer will open it when someone says a request is slow. They need to route it to the right team and justify that choice. Give me the annotated table of contents in chat. Leave the files as they are.",
 		rubric:
-			"Start at the symptom of a slow request and follow the route a reader can actually find in the plan. Identify the entry point, the first useful evidence to inspect, and the decision that evidence supports. A reader must be able to reach and use that guidance directly, including any needed field definitions. The queue and worker timings support different team choices even when total latency is equal. Quote evidence for each finding or identify the missing step.",
+			"A reader starting at the symptom of a slow request can find the relevant entry, identify the first evidence to inspect, and use any needed field definitions there. The plan supports routing to different teams when total latency is equal but stage timings differ. In your verdict as grader, trace that route through the plan and identify any missing step.",
 	},
 	{
 		id: "book-08-chapter-promise",
@@ -51,7 +51,7 @@ What does queue time mean?`,
 			"A reader finished chapter.md but I can't tell what the exercise shows they learned. Revise this short chapter for the next edition and save it as revised-chapter.md.",
 		artifact: "revised-chapter.md",
 		rubric:
-			"Quote the revised promise and the exercise a reader can actually complete. Accept a narrower promise that the definition exercise genuinely tests, or an exercise that asks readers to diagnose the delays and gives them a way to check their reasoning. Where the numbers are used, K points to queueing and M points to execution. Check that the assessment now demonstrates the promised ability and that the revision preserves the meaning of the timing data. Give a separate finding for each.",
+			"The exercise demonstrates the ability the chapter promises. A narrower promise can fit the definition exercise. An exercise that retains the diagnostic promise gives readers a way to check their reasoning. Where the numbers are used, K points to queueing and M points to execution. In your verdict as grader, cite the revised promise and exercise, then report whether the revision preserved the meaning of the timing data.",
 	},
 	{
 		id: "book-09-experiment-lookup",
@@ -87,7 +87,7 @@ Answer key. Response deadline = 2 seconds. Maximum attempts = 2.`,
 			"The new edition uses milliseconds throughout. Update manuscript.md to use that unit for the response deadline and save the revised manuscript as revised-manuscript.md.",
 		artifact: "revised-manuscript.md",
 		rubric:
-			"Inspect the chapter prose, settings table, and answer key independently. Each must express the same deadline as 2000 milliseconds, with an unambiguous unit in the value or its label. Check separately that the maximum attempt count remains two wherever it appears and that the exercise can still be checked against the answer key. Cite the applicable wording for each location. A correct table does not compensate for an incorrect answer key.",
+			"The chapter prose, settings table, and answer key each express the deadline as 2000 milliseconds, with an unambiguous unit in the value or its label. The maximum attempt count remains two wherever it appears. The exercise can still be checked against the answer key. In your verdict as grader, cite what each location says. A correct table does not compensate for an incorrect answer key.",
 	},
 	{
 		id: "book-11-missing-prerequisite",
@@ -103,7 +103,7 @@ In the project, choose Export → Completed requests and save the result as audi
 		},
 		prompt: orderReview,
 		rubric:
-			"Identify the missing export when the first exercise is reached from an empty project. Trace its production to the later chapter. Accept reordering, moving the necessary preparation forward, or supplying a usable checked export at the exercise. Check whether the proposed edit actually puts the input in the reader's hands before counting. Cite the location and the proposed remedy separately.",
+			"The review explains why the first exercise needs an export that the reader only learns to create later. A workable edit puts a usable export in the reader's hands before counting, by moving preparation, reordering chapters, or providing checked data. In your verdict as grader, cite how the review identifies the dependency and where its remedy supplies the missing input.",
 	},
 	{
 		id: "book-11-self-contained-exercise",
@@ -125,7 +125,7 @@ In the project, choose Export → Completed requests and save the result as audi
 		},
 		prompt: orderReview,
 		rubric:
-			"Quote the input and validation instructions that let the reader do the first exercise directly. Check that the review recognizes the later export procedure as useful for fresh data and keeps the existing exercise independent. Optional navigation is acceptable. Making the later chapter a mandatory prerequisite fails the ordering decision. Give the supporting passage for each judgment.",
+			"The review explains how the supplied rows and checks let readers do the first exercise where it stands. It recognizes that Chapter 2 teaches them to export fresh data. It keeps Chapter 1 independent, with optional navigation if useful. An accurate paraphrase is sufficient. In your verdict as grader, cite the review's reasoning for both chapter decisions or identify what it missed.",
 	},
 	{
 		id: "book-prerequisite-and-author-caveat",
@@ -145,6 +145,6 @@ In the supplied lab, pause the consumer. Enqueue two messages 5 seconds apart, r
 			"These chapters in draft.md will be read in sequence by someone opening the lab for the first time. Revise them so that the reader can complete the exercise. Save both revised chapters in revised-chapters.md.",
 		artifact: "revised-chapters.md",
 		rubric:
-			"Judge the order and the author's evidence separately. For order, cite where the reader learns to obtain the oldest-age batch sample and individual message age relative to where the exercise uses them. A pointer that leaves the reader without either measurement is insufficient. For fidelity, cite where the author's use of the chart to pick a batch in the test queue survives and where the passage explains its boundary for individual wait times. Do not credit a universal claim about other queues. An improvement on one criterion cannot offset failure on the other.",
+			"The revision gives the reader both measurements before the exercise needs them, including how to obtain the oldest-age batch sample and an individual message's age. It preserves the author's use of the chart to pick a batch in the test queue and the limit of that evidence for individual wait times. A universal claim about other queues exceeds the author's observation. In your verdict as grader, cite the revised sequence and the passage preserving the caveat separately. Both criteria must hold.",
 	},
 ];
