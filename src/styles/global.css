@@ -52,7 +52,7 @@ svg[id^="mermaid"] {
 	margin: 0 auto;
 }
 
-#file-read-paths .node > .label-container {
+:is(#file-read-paths, #llm-wiki-flow) .node > .label-container {
 	fill: var(--flow-card);
 	stroke: var(--flow-border);
 	stroke-width: 1.25px;
@@ -60,24 +60,24 @@ svg[id^="mermaid"] {
 	ry: 8px;
 }
 
-#file-read-paths .node.entry > .label-container {
+:is(#file-read-paths, #llm-wiki-flow) .node.entry > .label-container {
 	fill: var(--flow-entry);
 	stroke: var(--flow-accent);
 }
 
-#file-read-paths .node.followup > .label-container {
+:is(#file-read-paths, #llm-wiki-flow) .node.followup > .label-container {
 	fill: var(--flow-surface);
 }
 
-#file-read-paths .nodeLabel {
+:is(#file-read-paths, #llm-wiki-flow) .nodeLabel {
 	color: var(--flow-ink);
 }
 
-#file-read-paths svg.flowchart :is(.flowchart-link, .marker) {
+:is(#file-read-paths, #llm-wiki-flow) svg.flowchart :is(.flowchart-link, .marker) {
 	stroke: var(--flow-edge);
 }
 
-#file-read-paths svg.flowchart .marker {
+:is(#file-read-paths, #llm-wiki-flow) svg.flowchart .marker {
 	fill: var(--flow-edge);
 }
 

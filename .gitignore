@@ -32,3 +32,8 @@ PLAN.md
 
 # pnpm build cache
 .pnpm-store/
+
+# Local LLM wiki experiment (not published)
+llm-wiki/
+# LLM wiki experiment runs (not published)
+llm-wiki-runs/

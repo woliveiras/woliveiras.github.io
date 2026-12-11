@@ -1,0 +1,360 @@
+---
+title: "Exploring the LLM Wiki: Letting a Model Maintain a Knowledge Base of a Technical Blog"
+description: "I tested Andrej Karpathy's LLM wiki pattern on six and then twenty posts from this blog, with Claude Opus 5.5 and Claude Haiku 5.5. The ingest step surfaced real errors in published posts, the wiki saved context only at twenty posts, and the cheaper model found as many errors but fewer of the problems that required comparing two posts."
+pubDate: "2026-12-10"
+published: false
+tags: ["llm", "ai-agents", "ai-engineering", "engineering-practices"]
+---
+
+When you ask an agent about your own notes, documentation, or blog, what does it remember from the last time you asked? Usually nothing. It searches the files again, reads a few chunks, and rebuilds the answer from scratch. If two documents contradict each other, it may notice, or it may quote whichever one it found first.
+
+In April 2026, Andrej Karpathy published a short gist describing a different arrangement, which he called an **LLM wiki**. Instead of retrieving raw chunks at question time, an agent reads each source once and maintains a set of linked Markdown pages. When a new source arrives, the agent updates the pages it affects. The synthesis is done once and kept current, rather than rediscovered on every question.
+
+I tested the pattern on this blog. An agent ingested published posts one at a time, each operation in a fresh session that knew only the schema, so the wiki was its only memory. I ran the experiment with Claude Opus 5.5 and with Claude Haiku 5.5, first on 6 posts and then on 20.
+
+I wanted to answer four questions:
+
+1. How the cost of ingest grows with the wiki
+2. Whether ingest finds real problems in the posts
+3. Whether answering through the wiki saves context compared with reading the posts
+4. How reliable the wiki's health check is.
+
+The short answers: ingest cost tended to grow with the wiki, and faster for Haiku. The ingest step surfaced problems in published posts that a third model confirmed against the source without knowing who had reported them: thirteen errors in the twenty posts, besides uncited claims and reasoning gaps. In the 20-post run, Opus and Haiku each reported **nine** of the errors. The difference was in problems that require comparing two posts: Opus reported eight of nine, Haiku four, and in the 6-post run Haiku wrote one post's false claim about another into the wiki as a fact. The wiki saved no context at 6 posts, but at 20 an answer through the wiki used 29% of the tokens of a full read with Opus and 45% with Haiku. Each health check made at least one wrong claim, and the ones it had labelled as unchecked were the easiest to find.
+
+The protocol, prompts, metrics, and the full history of every wiki are in a [public repository](https://github.com/woliveiras/llm-wiki-experiment), one commit per operation. In this post, I will summarize the key findings and insights from those experiments.
+
+## The LLM wiki pattern
+
+Karpathy's [`llm-wiki.md`](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) is an "idea file". It is meant to be pasted into a coding agent such as Claude Code or Codex, which then builds the wiki with you. It describes three layers:
+
+- **Raw sources.** The documents you curate. The agent reads them and never changes them. They remain the source of truth.
+- **The wiki.** A folder of Markdown pages written and maintained by the agent.
+- **The schema.** A file such as `AGENTS.md` or `CLAUDE.md` that defines the page types, conventions, and workflows. You and the agent change it together over time.
+
+Two files keep the wiki navigable. `index.md` lists every page with a one-line summary, and the agent reads it first in every operation. `log.md` is an append-only record of what happened and when. The agent performs three operations:
+
+- **Ingest:** read one new source, write a summary page, update the concept and entity pages it touches, then update the index and the log.
+- **Query:** read the index, open the relevant pages, and answer with citations.
+- **Lint:** look for contradictions, stale claims, orphan pages, missing cross-references, and concepts that deserve their own page.
+
+<div id="llm-wiki-flow" className="isolation-flow not-prose" role="region" aria-label="LLM wiki layers and operations" tabIndex={0}>
+
+```mermaid
+---
+config:
+  look: classic
+  flowchart:
+    nodeSpacing: 24
+    rankSpacing: 44
+---
+flowchart LR
+    accTitle: LLM wiki layers and operations
+    accDescr: Raw sources feed the ingest operation, which writes wiki pages, the index, and the log. Query answers from the wiki with citations and lint suggests fixes, both for a human. The schema governs all three operations.
+    raw["Raw sources<br/>read-only"]
+    ingest["Ingest"]
+    wiki["Wiki<br/>pages, index.md, log.md"]
+    query["Query<br/>answers with citations"]
+    lint["Lint<br/>suggests fixes"]
+    human["Human"]
+    raw --> ingest --> wiki
+    wiki --> query --> human
+    wiki --> lint -.-> human
+    class raw entry
+    class human followup
+```
+
+</div>
+
+The schema governs all three operations. The dotted arrow on this diagram marks output that a human reviews before anything changes.
+
+The contrast with retrieval-augmented generation (RAG) is the gist's central argument. A RAG system retrieves chunks when the question arrives, so the model has to rediscover how they fit together each time. In the wiki, that work happens during ingest, and the result persists in files you can read, diff, and correct. If you have read my post on [how RAG works](/posts/understanding-rag-llm/), the difference is where the synthesis lives.
+
+The gist also gives a scale limit: reading `index.md` first works up to around 100 sources and hundreds of pages, and beyond that it suggests a local Markdown search tool such as [qmd](https://github.com/tobi/qmd). It does not say which model should maintain the wiki. It describes maintenance as nearly free and leaves the model to the reader. In the comments, some people report running maintenance on small or cheap models, while others argue that consolidating messy sources needs a capable one. That disagreement is why my experiment compares two models.
+
+## How the experiment was run
+
+### Corpus
+
+The sources were posts from this blog. They are [public](https://github.com/woliveiras/woliveiras.github.io), I wrote them, and every claim the wiki makes can be checked against the original.
+
+- **6-post run.** Six posts from October to December 2026 that discuss overlapping ideas: human approval in agent workflows, sandboxes and microVMs, the Codex sandbox, the cost of AI coding tools, isolating a bot from personal files, and agent autonomy. About 17,200 words.
+- **20-post run.** The twenty most recent published posts as of December 10, 2026, from June to December, about 79,400 words. They include the six above and go beyond agents: a FastAPI walkthrough, an AI agent driving a 3D printer, code duplication, and an essay on bubble warnings.
+
+Every run read the posts as they were at commit `1b61bb2` of the blog repository. None of them changed during the runs, and the line numbers in the repository's verification files refer to that commit.
+
+Both runs ingested posts in publication order. Two posts share a publication date, the sandboxes post and the Codex post, and the two runs ordered them differently. That difference matters for one result below.
+
+### Schema and wiki layout
+
+The wiki lives in a folder that Git ignores in the blog repository, so Astro never builds it. Inside it is a separate Git repository:
+
+```text
+llm-wiki/
+├── AGENTS.md        # the schema
+├── index.md         # catalog, read first
+├── log.md           # append-only history
+├── raw/             # research material for future posts (unused here)
+└── wiki/
+    ├── posts/       # one page per ingested post
+    ├── concepts/    # process sandbox, approval policy, prompt injection...
+    ├── tools/       # Codex, Bubblewrap, Lima...
+    └── sources/     # external references cited by the posts
+```
+
+The agent reads the posts in place and may write only inside `llm-wiki/`. Each page type has fixed sections. A concept page, for example, has a definition, one bullet per post that discusses it, a section for tensions and open questions, and related links. Most of the schema is about evidence, because a wiki that blends a post's claims with the model's guesses would be worse than no wiki:
+
+```md title="llm-wiki/AGENTS.md (excerpt)"
+- Every factual bullet ends with its origin, as `([[posts/<slug>]])`.
+- Distinguish what a post says from your own synthesis. Put synthesis,
+  inferred connections, and suspected contradictions in a line that starts
+  with `> Maintainer note:`.
+- `wiki/sources/<name>.md` records only what the citing post says about the
+  reference. Do not fetch the web.
+```
+
+The same schema commit was the starting point of all four runs, and the schema did not change during any of them.
+
+### Harness
+
+A Claude Code session running Claude Opus 5.5 orchestrated the runs. Every operation ran in a fresh Claude Code subagent (version 2.1.335, model `claude-opus-5-5` or `claude-haiku-5-5`) with no memory of earlier operations; the wiki was the only thing connecting one session to the next. After each ingest, the orchestrator committed the wiki, recording the pages created and updated, the subagent's reported tokens, duration, and tool calls, and its own notes. The orchestrator is the same model as one of the two conditions, which is why the findings were checked again by a third model (see below).
+
+Because the runs lived inside the blog's repository, Claude Code also loaded the blog's own `AGENTS.md` into every subagent's context, for both models. That file sets this blog's writing voice and its rules for references. It was the same for every operation, but it was not part of the wiki schema, and it had a visible effect: in 7 of its 26 ingests, Haiku opened the blog's writing guide that `AGENTS.md` points to. Opus never did.
+
+After the last ingest, four read-only operations ran in parallel, each in a fresh subagent with the same model:
+
+- **Query 1, through the wiki:** "Across my blog, how do approvals and sandboxes relate? Where do my posts agree, and where do they disagree or leave a gap?"
+- **Query 2, through the wiki:** "I want to let a coding agent run my project's test suite unattended on my laptop. Based only on what my blog has published, what should I set up, in order, and which post supports each step?"
+- **Control:** query 1 again, by a subagent that could read only the posts, not the wiki.
+- **Lint:** a health check over the whole wiki that reports findings without applying them, marking each one as "confirmed in post" or "from wiki only".
+
+Query agents could open a raw post only to check a specific detail, and had to say when they did. In the 20-post run, the first Opus control agent read only some of the posts, which the prompt allowed. After seeing that result, I added a second control for both models with one extra sentence requiring every post to be read in full. That condition was not part of the original design.
+
+The two models ran in separate copies of the wiki, Git worktrees started from the same schema commit, so they could run at the same time without touching each other. Within a run, ingests were sequential. In the 20-post run, both models ran at the same time, so their durations include API latency under a shared load.
+
+The repository keeps the exact prompt and the verbatim final report of every operation, with its start time and model ID. The summaries quoted in this post come from those reports.
+
+### Cost basis
+
+At [list API prices](https://platform.claude.com/docs/en/about-claude/pricing), Claude Opus 5.5 costs US\$ 4 per million input tokens and US\$ 20 per million output tokens; Claude Haiku 5.5 costs US\$ 0.10 and US\$ 0.50. The subagents report a single token total that includes their fixed system prompt and doesn't separate input from output, so costs below are ranges: the low end assumes every token was input, the high end that every token was output. Cached input would lower both.
+
+### How findings were verified
+
+Every problem the runs reported in the posts was checked again after the runs, in five steps, with Claude Sonnet 5.5, a model that was not one of the two compared:
+
+1. One subagent per run listed every statement in that run's ingest reports, lint report, and log that says a post has a problem: 474 statements, each with a verbatim quote.
+2. Another subagent grouped the statements into 188 distinct candidates. It saw them shuffled, without the run or the model.
+3. Four subagents checked the candidates against the twenty posts, exported from the blog's commit `1b61bb2`, without access to the runs, the wikis, or this post. Each candidate got one verdict: error, gap, not a problem, or not checkable without outside sources.
+4. A subagent merged candidates that describe the same problem and sorted the confirmed problems into errors, uncited claims, reasoning gaps, and reference-format problems. It also had no run identity.
+5. One subagent per run checked which confirmed problems that run's maintainer notes flag, seeing only that run's notes.
+
+Three changes were made afterwards by the orchestrating session, knowing which run had reported what, so they are not blind. It marked by hand the nine problems that can only be found by reading two posts. It split one merged problem about the cost post's feature table into a single-post part and a part that compares two posts; without that split, Haiku's 20-post run would be credited with five cross-post problems instead of four. And it counted the "authority" clash in the 6-post corpus, where two of its three posts are and both 6-post runs flagged it.
+
+A confirmed problem counts as found by a run if its ingest reports, its lint, its log, or its wiki notes reported it. The rules were written before this second check, though after the first pass and its per-run tallies were known. Steps 4 and 5 were added during the check, after a first tally showed one problem split across several candidates and the maintainer notes left out. Both apply to every run in the same way. I then checked every error, uncited claim, and cross-post problem against the posts myself and confirmed all 26, so the counts below did not change.
+
+The list of problems is the union of what the runs reported. It is not a full audit of the posts. A problem that no run noticed isn't in it.
+
+### Deviations
+
+These things departed from the plan:
+
+- In the 6-post run, the draft of this article was in the blog folder during the Haiku run but not during the Opus run. No agent report mentions opening it. In the 20-post run, each run read the posts through a folder of links that leaves the draft out.
+- In the 20-post run, one Opus ingest was started before the previous one was committed. It was stopped before writing anything and run again with the same prompt.
+- One Opus ingest was first committed with placeholder metrics, and the commit was corrected with the real values.
+- The last Opus ingest of the 20-post run finished right after the previous one, but the orchestrating session paused for more than three hours before committing it. No other operation ran in between, and Opus's queries and lint ran after the commit.
+- The blog's `AGENTS.md` was in every agent's context, as described above.
+
+The agents also broke their rules. Every prompt said not to run Git, and the ingest prompts said not to write outside the wiki. In the 20-post run, Haiku tried `git status` in nine of its twenty ingests; the permission settings blocked all but one, which ran read-only. Opus had one Git command blocked and one read-only `git diff --stat` that ran. The transcripts also show that twelve of the twenty Opus ingests and four of the Haiku ingests wrote Python helper scripts outside the wiki, mostly in the session's temporary folder, and used them to edit wiki pages. Claude Code's own system prompt points agents to that folder for temporary files, which conflicts with the ingest prompt. One Haiku ingest also wrote a file to my Claude configuration folder, and the read-only lints and the second Opus control wrote scratch lists or copies of posts. Only one Haiku ingest mentioned its helper in its report. None of these writes changed the blog, but the prompts alone didn't prevent them, and the reports didn't reliably disclose them.
+
+## How ingest cost grows with the wiki
+
+In the 6-post run, each ingest created and updated these pages and consumed these resources:
+
+| Ingest | Post | Opus: created / updated | Haiku: created / updated | Opus: tool calls, tokens | Haiku: tool calls, tokens |
+|---|---|---|---|---|---|
+| 1 | [Human approval](/posts/human-approval-agent-workflows-evidence/) | 14 / 0 | 14 / 0 | 4, 68k | 21, 87k |
+| 2 | [Sandboxes, containers, microVMs](/posts/how-process-sandboxes-containers-and-microvms-isolate-code/) | 20 / 1 | 20 / 2 | 7, 79k | 17, 100k |
+| 3 | [Codex sandbox](/posts/how-codex-sandboxes-local-commands/) | 10 / 12 | 10 / 8 | 9, 83k | 40, 115k |
+| 4 | [Cost of AI coding tools](/posts/the-cost-of-a-validated-task-with-ai-coding-agents/) | 20 / 6 | 20 / 4 | 14, 89k | 12, 118k |
+| 5 | [Bot without personal files](/posts/running-a-bot-without-access-to-personal-files/) | 13 / 11 | 12 / 5 | 15, 101k | 38, 123k |
+| 6 | [Agent autonomy](/posts/how-much-autonomy-should-an-ai-agent-have/) | 11 / 15 | 10 / 14 | 19, 102k | 22, 126k |
+
+Page counts leave out `index.md` and `log.md`, which every ingest updates.
+
+In both runs, the work shifts from creating pages to updating them: the first ingest created 14 pages and touched nothing else, and by the third, Opus updated 12 existing pages while creating 10. That is the compounding behaviour the gist describes, visible in the diffs. And each ingest cost more than the previous one, for both models, even though the six posts have similar lengths: each new post has more existing pages to read and reconcile.
+
+The 20-post run shows how those curves continue:
+
+| | Opus | Haiku |
+|---|---|---|
+| Tokens, all ingests | 2.26 million | 2.86 million |
+| Tool calls, all ingests | 332 | 648 |
+| Sequential ingest time | 67 minutes | 70 minutes |
+| Tokens, first and last ingest | 80k and 113k | 95k and 176k |
+| Tool calls per ingest | 6 to 23 | 9 to 76 |
+| Pages at the end | 428 | 403 |
+| Words in the wiki | about 98,000 | about 88,000 |
+| Estimated ingest cost | US\$ 9 to US\$ 45 | US\$ 0.29 to US\$ 1.43 |
+
+At 20 posts the growth is no longer steady, and the models diverge. The posts range from about 1,600 to 9,000 words, so part of the variation comes from the post itself. Opus stayed between 80k and 160k tokens per ingest; its most expensive ingest was the [execution boundaries post](/posts/coding-agent-execution-boundaries/), which has 58 references, the most of the twenty, and its last one cost 113k. Haiku went above 175k tokens on five ingests, including each of the last four, which also needed between 32 and 76 tool calls. Haiku used more tokens than Opus on every ingest, in both runs, and if both models had a similar mix of input and output tokens, its twenty ingests still cost about 30 times less. Part of Haiku's extra cost has a known cause: in four of these ingests it also opened the blog's writing guide, which Opus never did. The metrics don't explain the rest.
+
+The wikis also outgrew the posts. In the 6-post run, the Opus wiki had about 18,500 words and the Haiku wiki about 22,600, against 17,200 in the posts. At 20 posts, both wikis were longer than the 79,400 words they describe, and most of the pages were source pages: 263 of 428 for Opus and 269 of 403 for Haiku. A wiki is not a compressed copy of its sources; it is the same material reorganized by concept, with citations and notes added.
+
+## What the ingest found in published posts
+
+To file a post into concept pages, the agent has to decide what each claim means and where it belongs. Doing that carefully exposes the places where the posts don't hold together, and the schema told the agent to record those places in maintainer notes instead of quietly picking one version.
+
+The second check started from the 474 statements. Many were repeats: the same problem in an ingest report and in the log, or reported by more than one run. Grouping them left 188 distinct candidates. The blind check confirmed 112 of them, judged 49 not a problem, and left 27 that could not be checked without outside sources. Several confirmed candidates described the same problem, so merging them left 95 problems in the twenty posts. My own review removed one: the duplication post gives 15,887 of 144,979 lines as 10.95%, which rounds to 10.96%, but 10.95% is the figure jscpd printed, so the post quotes the tool correctly. That leaves 94 problems: 13 errors, 4 claims with no source, 36 reasoning gaps, and 41 reference-format problems.
+
+The categories matter more than the total. An **error** is something an editor would fix: a contradiction, leftover draft text, a promise the post doesn't keep. An **uncited** claim is a specific outside figure with no source. A **reasoning gap** leaves something unexplained without being wrong, such as an unstated input or two statements whose relationship the post never explains. A **reference-format** problem is a reference listed only at the end, not linked where it is used, or missing a version or date.
+
+The table shows how many of each kind the 20-post runs reported. The last row is not a fifth kind: it counts the problems, already included above, that can only be found by reading two posts together.
+
+| Problems in the 20 posts | Reported by Opus | Reported by Haiku |
+|---|---|---|
+| Errors (13) | 9 | 9 |
+| Uncited claims (4) | 4 | 3 |
+| Reasoning gaps (36) | 18 | 21 |
+| Reference format (41) | 33 | 22 |
+| **All problems (94)** | **64** | **55** |
+| Of these, require comparing two posts (9) | 8 | 4 |
+
+Thirty-four of the 94 problems are in the six posts of the 6-post run: 5 errors, 3 uncited claims, 13 reasoning gaps, and 13 reference-format problems. Two of them require comparing two posts. Both 6-post runs reported 3 of the 5 errors, 2 of the 3 uncited claims, 8 of the 13 reasoning gaps, and both cross-post problems. They differed only on reference format, where Opus reported 7 of the 13 and Haiku 11. Haiku found the `cat` claim only in its lint, after its ingest had written it into the wiki as fact.
+
+These are the errors and uncited claims, with what each run reported. "Ingest" means the ingest report or its log entry. A dash means the post was not in that run's corpus.
+
+| Problem | Opus, 6 posts | Haiku, 6 posts | Opus, 20 posts | Haiku, 20 posts |
+|---|---|---|---|---|
+| The sandboxes post promises to explain how Codex sandboxes local commands; the body sends the reader to another post. | Ingest | Ingest | Ingest and lint | Ingest |
+| The sandboxes post says the Codex post runs `cat` and a network probe under different profiles. The Codex post has no such experiment. | Ingest and lint | Lint, after its ingest wrote the claim into the wiki as fact | Ingest and lint | Missed |
+| The [human approval post](/posts/human-approval-agent-workflows-evidence/) announces two measures but shows only one. | Missed | Missed | Ingest | Missed |
+| The autonomy post has two near-identical lead-in sentences before the same table. | Ingest and lint | Missed | Missed | Missed |
+| The cost post still contains a draft note: "Take some notes about your usage and we'll use it later on this article." | Missed | Wiki note | Missed | Ingest |
+| *Uncited:* the cost post's Artificial Analysis, Baseten, CursorBench, and Spotify figures have no reference entries. | Ingest and lint | Ingest and lint | Ingest | Ingest |
+| *Uncited:* the cost post's 98% and 91% Copilot figures have no source. | Ingest and lint | Ingest and lint | Wiki note | Ingest and lint |
+| *Uncited:* the sandboxes post quotes the gVisor and Firecracker projects' self-descriptions without attribution. | Missed | Missed | Ingest | Missed |
+| The [bubble warnings post](/posts/how-early-bubble-warnings-ai-2026/) still contains an author marker, "(???)". | — | — | Ingest and lint | Ingest |
+| The same post has a sentence that reads like a draft note. | — | — | Missed | Lint |
+| The same post calls a 235-day gap "roughly eight months" and, in the next paragraph, "seven months". | — | — | Ingest and lint | Missed |
+| The same post promises to "keep the limitations visible", but the table with them sits inside an MDX comment and never renders. | — | — | Ingest | Ingest |
+| *Uncited:* the same post attributes a view to "the ECB" and to an unnamed financial analyst, without sources. | — | — | Ingest | Ingest |
+| The [worktrees post](/posts/why-git-worktrees-matter-coding-agents/) was published on August 14 but says the documentation was checked on August 16. | — | — | Ingest and lint | Ingest |
+| The [internal platforms post](/posts/how-companies-are-replacing-ai-coding-subscriptions-with-internal-developer-platforms/) gives Infralovers a 30B model and, two lines later, calls it "the same 14-billion-parameter model". | — | — | Ingest | Ingest and lint |
+| The [Sentry triage post](/posts/automating-weekly-sentry-triage-github-actions-copilot/) says its selector applies the hard gates, but the code implements about half of them. | — | — | Ingest | Ingest |
+| The same post says deduplication searches for the short and numeric issue IDs. The workflow searches only the short ID. | — | — | Missed | Lint |
+
+In the 20-post run, the two models found the same number of errors, but not the same ones: each found errors the other missed. The clearest difference is in the nine problems that can only be found by reading two posts. Opus reported eight of them. Haiku reported four, two of them only in maintainer notes (five, if the feature-table problem is not split as described above), and missed the `cat` claim, the cost table's Copilot cells against the [execution boundaries post](/posts/coding-agent-execution-boundaries/), two posts that use "authority" and "harness" in different senses, and a paper version that differs between two reference lists. Haiku found one that Opus missed: the execution boundaries post narrows a control that the hype check post recommends. Opus also reported many more reference-format problems, 33 against 22.
+
+Both models reported things that weren't problems. In the 20-post run, the blind check judged 22 of the 97 candidates Opus reported and 21 of the 83 Haiku reported as not a problem, about a quarter each. In the 6-post run, the shares were 2 of 22 for Opus and 8 of 34 for Haiku.
+
+The `cat` row shows what a missed comparison between posts costs. In the 6-post run, the sandboxes post was ingested before the Codex post. When Haiku then ingested the Codex post, it took the sandboxes post's description at face value and wrote, on the Codex tool page, that the Codex post runs `cat` and a network probe. The claim stayed there for the rest of the run: the last three ingests and both queries ran on a wiki that stated it as fact. The final lint flagged the contradiction, but the lint was read-only, so the claim is still on that page in the published history. In the 20-post run, the Codex post came first, and Haiku neither repeated the claim nor flagged it. Because the order changed, I can't tell whether Haiku did better or never had the same chance to make the mistake.
+
+The second check also changed the first one. Before it, the orchestrating session had confirmed 16 problems from a reading of the reports. The blind check and the consolidation together downgraded four of its fourteen errors to reasoning gaps: the bot post's "four routes from the guest to the host", the CodeCompose language count, and the cost table's Gemini CLI and Copilot cells. It kept half of a fifth: the autonomy post's duplicate lead-ins are still an error, but its "The diagram, actually, shows" became a matter of style. The 98% and 91% Copilot figures moved from errors to uncited claims. It also found errors the first pass had missed, such as the table hidden in an MDX comment, the missing measure in the human approval post, and the draft note in the cost post. Eight problems in the twenty posts were reported only by a 6-post run, including the duplicate lead-ins in the autonomy post.
+
+## Does the wiki save context?
+
+Query 1 asked how approvals and sandboxes relate across the blog. These are the costs of answering it through the wiki and by reading the posts directly:
+
+| Run | Model | Through the wiki | Posts directly, first control | Posts directly, every post read in full |
+|---|---|---|---|---|
+| 6 posts | Opus | 81k tokens, 37 s | 93k tokens, 29 s | — |
+| 6 posts | Haiku | 87k tokens, 31 s | 93k tokens, 20 s | — |
+| 20 posts | Opus | 78k tokens, 48 s | 105k tokens, 56 s (partial read) | 266k tokens, 66 s |
+| 20 posts | Haiku | 124k tokens, 43 s | 270k tokens, 52 s | 275k tokens, 70 s |
+
+At 6 posts, the wiki saved nothing. The answers through the wiki cost about as much as reading the posts, and the direct reads were faster. Six posts fit comfortably in a context window, so an index has little to save.
+
+At 20 posts, the saving appears. Compared with reading every post in full, the answer through the wiki used 29% of the tokens with Opus and 45% with Haiku, and was faster with both. The first Opus control looked much cheaper because it read four posts in full, searched nine, and only scanned seven for keywords; the prompt allowed that shortcut. The two Haiku controls, which both opened all twenty posts, came within 2% of each other in tokens, which suggests the measurement is stable for a full read.
+
+That saving is per question, and the wiki has to be built first. The twenty ingests cost 2.26 million tokens with Opus and 2.86 million with Haiku. At the saving measured for query 1, the wiki pays back its ingest cost after about 12 questions with Opus and about 19 with Haiku, assuming every question saves as much as this one.
+
+I compared the content of the answers by reading them, without a scoring rubric. The content changed less than the cost. All answers shared the same core: an approval decides whether an action is authorized, and a sandbox decides which operations are possible at all. The clearest difference concerned the tension in the Codex post between "does not weaken or strengthen the OS sandbox" and "can broaden the available action for a session":
+
+| Run | Through the wiki | Posts directly |
+|---|---|---|
+| 6 posts | Both models noticed it | Neither model noticed it |
+| 20 posts | Both models noticed it | Haiku noticed it in the first control but not in the second. Opus listed it as a gap in the second control; in the first, it described approvals as widening a session's access without calling that a tension |
+
+Answers through the wiki found the tension every time, because the ingest had written it into a maintainer note. Direct reads found it sometimes, and with one run per condition I can't say how often. Direct reads also brought observations of their own: the direct Opus answer at 6 posts found effects that outlast a run, such as a sandboxed install that changes `node_modules` and is later executed outside the sandbox; at 20 posts, Claude Code's fallback to running without a sandbox, which every direct answer mentioned and the Opus answer through the wiki did not.
+
+Query 2, about letting an agent run a test suite unattended, had no control. Every answer gave an ordered plan with a post cited for each step: eight steps from both models at 6 posts, ten from Opus and seven from Haiku at 20. All four answers said that no single post covers the whole task and that the order was their own synthesis, and at 20 posts both proposed filing the answer as a new wiki page. The 6-post Haiku agent got there after ten failed attempts to open pages with the wrong path.
+
+## How reliable the lint is
+
+The lint ran once at the end of each run, read-only:
+
+| Run | Opus lint | Haiku lint |
+|---|---|---|
+| 6 posts | 89k tokens, 65 s | 196k tokens, 193 s |
+| 20 posts | 103k tokens, 127 s | 162k tokens, 184 s |
+
+Every lint made at least one wrong claim:
+
+- **Opus, 6 posts:** reported that every ingested post cites its sources only under References. The human approval post has six inline links. The finding was marked "from wiki only".
+- **Haiku, 6 posts:** said the bot post links to the Codex and human approval posts. It links only to the sandboxes post. The finding carried no label.
+- **Haiku, 20 posts:** said two duplication counts were missing from a post. They are on line 67. The finding was marked "from wiki only".
+- **Opus, 20 posts:** said it checked 90 concept pages and 62 tool pages. The wiki had 85 and 60. This was a count, not a finding about the posts.
+
+Three of the four wrong claims were findings about the posts, and two of those three were marked "from wiki only". The label pointed directly to the claims that needed checking; the unlabelled error took a separate search to catch. A lint that marks which of its findings it checked against the source is much cheaper to review than one that presents every finding with the same confidence.
+
+Beyond errors in the posts, the lints reported three kinds of results, consistently across models and sizes:
+
+- **Missing structure in the blog.** Posts that other posts link to but the wiki hadn't ingested, posts with few links to related posts, and external sources cited by several posts. At 20 posts, both lints named the same most-linked post that the wiki didn't contain.
+- **Possible new posts.** Topics that recur across posts without a post of their own. At 20 posts, both lints proposed posts on prompt injection in agent pipelines and on tests the agent doesn't control.
+- **Problems in the wiki itself.** Both models split too eagerly. At 6 posts, the Haiku lint counted 14 of 26 concept pages and 12 of 13 tool pages citing a single post. At 20 posts, the Opus lint counted 74 concept and tool pages built from a single post, and the bubble warnings essay alone produced six or seven concept pages in each wiki.
+
+The ingest reports and lints also proposed schema changes, such as a page type for organizations, lighter pages for references a post only lists, and a rule for source URLs that point to the same document. The schema stayed fixed during the runs so that every operation ran under the same rules.
+
+## What this means for choosing a model
+
+In the 20-post run, Haiku found as many errors as Opus, including several that Opus missed, and more reasoning gaps. Where it fell short in this run was comparison across posts: it reported four of the nine problems that need two posts, against eight for Opus, and missed the one that was a factual error, a post's wrong description of another. With one run per condition, that is a difference in one sample, not a measured rate. It still matters, because that comparison is what a wiki of many sources is supposed to make possible, and it is where a mistake gets written into the wiki as a fact.
+
+Haiku also didn't stay cheap in effort. It used more tokens than Opus on every ingest, and its tool calls rose to 76 per ingest against at most 23 for Opus. At list prices, the gap per token was still large: all of Haiku's operations in the 20-post run together came to about 3.8 million tokens, which costs about as much as a single Opus ingest if both have a similar mix of input and output.
+
+The final lint flagged Haiku's false fact but did not remove it, and every operation before it had already run on a wiki that contained it. A lint that runs at the end, or weekly, leaves that window open. If the cheaper model maintains the wiki, a lint after every ingest, or at least a check of every claim one post makes about another, seems like the minimum. That is the next condition I plan to test, with the schema changes the models proposed.
+
+For me, the trade-off is not close. A wrong fact in the wiki costs more than any Claude Code run, because every operation after it builds on it. So I would choose the model that records claims correctly over the cheaper one, both for this blog, where I want the content to stay correct for my readers and for my own use, and for a product I work on. In this experiment, that was Opus, because the difference appeared exactly where an error becomes a fact: in what one post says about another.
+
+### Uses for a technical blog
+
+The experiment answered a narrower question than the one I started with. I expected the wiki to be a better way to ask questions about the blog. It became one only at 20 posts, and only in cost. What it did at both sizes was read the posts with more patience than I had when I published them, and keep a record of every disagreement it found.
+
+That suggests two uses:
+
+- **A consistency check before publishing.** Ingesting a new post before it goes live compares it with everything already in the wiki: claims that contradict earlier posts, missing references, and posts it should link to. This is the use with the clearest evidence here.
+- **A research wiki for future posts.** The `raw/` folder can hold the papers, documentation, and release notes collected before writing, so a second post on a subject starts from what the first one established. This experiment did not test it.
+
+I am keeping the wiki. I plan to run it over all my posts to look for errors, and to start using `raw/` to keep the evidence I collect before writing. What I liked most was planning future posts with agents over the wiki. For me, a future post is usually a reason to study a specific subject, and the wiki is a good place to start that study.
+
+## Limits of this experiment
+
+- **One run per condition.** Each model, size, and operation ran once. The differences between models may be smaller or larger than one run shows, and the content of answers varied between two controls with the same model.
+- **The list of problems comes from the models.** Confirmed problems are the union of what the runs reported, checked blind against the source by a third model. I then checked the errors, uncited claims, and cross-post problems myself, confirmed 25 of the 26, and withdrew the jscpd figure. Problems no run noticed are not counted, so the coverage figures overstate what either model would find in a full audit.
+- **The checker is also a model.** The blind check used Claude Sonnet 5.5 for extraction, grouping, verdicts, and matching. Its verdicts are judgements, and some of them are close calls, such as whether a table heading makes a cross mean "not mentioned" or "not available".
+- **I evaluated my own posts.** I know what I meant to write, which may make some inconsistencies easier for me to accept as errors and others easier to dismiss.
+- **Order changed between runs.** The 6-post and 20-post runs ingested two posts in a different order, which confounds the `cat` comparison.
+- **Small corpus.** Twenty posts are well below the roughly 100 sources at which the gist expects the index to stop being enough on its own, so this says nothing about that limit.
+- **Posts differ in length.** The twenty posts range from about 1,600 to 9,000 words, which affects the cost of each ingest independently of the wiki's size.
+- **Token totals are coarse.** They include each subagent's fixed system prompt and don't separate input from output, so costs are ranges. Claude Code does not document exactly how its subagent total is computed, and Haiku's list price applies to prompts up to 100,000 tokens. The absolute dollar figures are estimates; the price ratio between the models is more reliable than either figure.
+- **One harness.** Every operation ran as a Claude Code subagent. Its system prompt, tools, and permission settings are part of the setup, and they stopped rule violations that the prompts didn't. The blog's own `AGENTS.md` was also in every agent's context, and its rules about references may have made the agents more attentive to citations than a bare schema would.
+- **Shared load.** In the 20-post run, both models' ingests ran at the same time, and Haiku's queries and lint ran while the last Opus ingests were running; Opus's queries and lint ran later, alone. Durations are not independent measurements.
+- **Conditions added after the fact.** The second control, which requires every post to be read in full, was added after seeing the first Opus control.
+- **AI throughout.** An agent session running one of the two models orchestrated the runs and wrote the summaries and first verification. A third model rechecked the findings blind, and I checked the errors, uncited claims, and cross-post problems, but no one independent of the experiment checked them. The same session helped me write this post.
+
+## Conclusion
+
+The LLM wiki moves synthesis from question time to ingest time, and at both sizes the strongest effect of that move was the ingest itself. A schema that requires a citation on every claim and a visible note for every disagreement makes the model compare each new post with everything that came before. In this blog, the runs surfaced 94 problems in twenty published posts that a third model confirmed against the source and I reviewed, thirteen of them errors and four uncited claims.
+
+The context saving the gist promises depends on size. At six posts, there was none. At twenty, an answer through the wiki used between about 30% and 45% of the tokens of a full read. If your sources fit comfortably in a context window, the index is not the reason to adopt this pattern; the ingest is.
+
+The cheaper model is a reasonable maintainer for summarizing and filing, at roughly a thirtieth of the cost if both models use tokens in a similar mix. In this run, it found as many errors as the expensive one within single posts, but fewer of the problems that required comparing two posts, and when that comparison fails, the error can become a cited fact in the wiki. Whichever model maintains it, read its findings against the source before acting on them, and prefer a health check that says which of its claims it actually checked.
+
+## Reproducing the experiment
+
+The repository [woliveiras/llm-wiki-experiment](https://github.com/woliveiras/llm-wiki-experiment) contains the protocol, the exact prompt and verbatim final report of every operation, the metrics, every extracted finding with its blind verdict and the file and line behind it, and one branch per run with the wiki's full history. Each ingest is one commit, so `git log -p` shows what every operation changed. The posts themselves are on this blog; the repository lists their slugs in ingest order. The contents are licensed under CC BY 4.0.
+
+## References
+
+- Andrej Karpathy. [llm-wiki.md](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). GitHub Gist, created April 4, 2026; one revision at the time of writing. Self-published idea file, not peer-reviewed.
+- tobi. [qmd](https://github.com/tobi/qmd). GitHub repository, local search for Markdown files, mentioned in the gist as an option for larger wikis.
+- Anthropic. [Pricing](https://platform.claude.com/docs/en/about-claude/pricing). Claude API documentation, accessed December 10, 2026. Claude Opus 5.5 lists US\$ 4 per million input tokens and US\$ 20 per million output tokens; Claude Haiku 5.5 lists US\$ 0.10 and US\$ 0.50 for prompts up to 100,000 tokens.
+- William Oliveira. [llm-wiki-experiment](https://github.com/woliveiras/llm-wiki-experiment). GitHub repository with the protocol, prompts, metrics, and wiki histories of this experiment, December 2026. CC BY 4.0.

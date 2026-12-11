@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "blog",
+      "runtimeExecutable": "zsh",
+      "runtimeArgs": ["-c", "unset ASDF_DATA_DIR; exec node node_modules/astro/bin/astro.mjs dev"],
+      "port": 4321
+    }
+  ]
+}
