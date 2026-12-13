@@ -2,6 +2,7 @@
 title: "Building a Local LLM Server with Raspberry Pi 5, Ollama, Tailscale and Chatbox"
 description: "A complete and budget-friendly way to build a private, low-cost, always-available LLM server with a Raspberry Pi 5, Ollama inference engine, Tailscale for secure remote access, and Chatbox as a desktop/mobile client."
 pubDate: "Tue Nov 27 18:30:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "hardware", "edge-ai", "ollama", "privacy", "tailscale", "iot"]
 ---
@@ -181,13 +182,13 @@ cd Klon
 sudo go run .
 ```
 
-2. Wait for the clone to finish. When done, power off the Pi, remove the microSD, and boot from the SSD.
+2. Wait for the clone to finish. Check the boot configuration below, then power off the Pi, remove the microSD and boot from the SSD.
 
 Important safety notes
 
 - Always double-check device names with `lsblk` before writing or cloning. A wrong device will overwrite data irreversibly.
 - If the SSD disconnects during cloning, it may be an adapter/power issue; use a powered USB hub or ensure the HAT supplies sufficient power.
-- On older Pi models you may need to update the bootloader (EEPROM) to enable USB/NVMe boot; on Pi 5 with a compatible HAT it should boot without extra steps.
+- Check [the boot mode for your board and adapter](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#nvme-ssd-boot). The Pi 5 can use an NVMe HAT over PCIe. With a USB enclosure, check USB mass storage boot instead. Confirm the boot order before you remove the microSD card.
 
 To connect via SSH from your computer, use the following command (replace `your-user` with the username you set during flashing):
 
@@ -436,6 +437,8 @@ The Raspberry Pi 5’s improved processor, higher memory bandwidth, active cooli
 This architecture is not meant to compete with frontier-scale models running in vast data centers. Instead, it serves as a personal computing tool—one that belongs fully to the user. As small models continue to improve and hardware becomes more efficient, the power of local AI will only increase. For those who value autonomy, privacy, and the ability to truly own their tools, the future of local AI is bright.
 
 ## References
+
+- Raspberry Pi. [Raspberry Pi computer hardware](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html). Official documentation, sections on USB mass storage boot and NVMe SSD boot.
 
 - Raspberry Pi 5 Official Product Page: https://www.raspberrypi.com/products/raspberry-pi-5/
 - Raspberry Pi Imager Software: https://www.raspberrypi.com/software/

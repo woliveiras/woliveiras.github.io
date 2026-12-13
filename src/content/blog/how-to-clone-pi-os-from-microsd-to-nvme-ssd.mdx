@@ -3,6 +3,7 @@ title: 'How to Clone Pi OS from a microSD to an NVMe SSD'
 description: 'A concise guide for experienced users on migrating a Raspberry Pi OS installation from a microSD card to a high-performance NVMe SSD using Klon (a modern rpi-clone-inspired tool).'
 pubDate: 'Nov 29 2025'
 tags: ['raspberry-pi', 'nvme', 'linux', 'performance', 'klon']
+updatedDate: "2026-12-13"
 published: true
 ---
 
@@ -12,9 +13,8 @@ This guide provides a direct walkthrough for cloning your existing Pi OS setup t
 
 ### Prerequisites
 
-*   Raspberry Pi 4 or 5.
-*   An NVMe-compatible HAT or adapter.
-*   An NVMe SSD installed and recognized by the Pi.
+* Raspberry Pi 5 with a compatible PCIe HAT and NVMe SSD for the example below. A standard Raspberry Pi 4 Model B with a USB-to-NVMe enclosure uses [USB mass storage boot](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#usb-mass-storage-boot). The device names and boot settings will differ.
+* Confirm that your system sees the SSD. [Check the NVMe boot requirements](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#nvme-ssd-boot) before cloning. Back up the destination first. Initializing it will erase existing data.
 
 ### Step 1: Identify the Source and Target Drives
 
@@ -24,15 +24,15 @@ First, ensure your system is up-to-date and the NVMe drive is visible.
 sudo apt update && sudo apt upgrade -y
 ```
 
-Next, identify the block devices. `mmcblk0` is typically the microSD card, and your NVMe will appear as `nvme0n1`.
+Run `lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS` to identify both drives. Check which partition contains `/`. On a Pi 5 with a PCIe HAT, you might see `mmcblk0` for the microSD and `nvme0n1` for the SSD. A USB enclosure may appear as `sda`. Use the names on your machine.
 
 ```bash
-lsblk
+lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS
 ```
 
-You should see an output similar to this, clearly distinguishing the source and destination:
+Here’s a shorter example of the layout from `lsblk` without extra columns.
 
-```
+```text
 NAME        MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS
 mmcblk0     179:0    0  59.5G  0 disk
 ├─mmcblk0p1 179:1    0   256M  0 part /boot
@@ -53,12 +53,12 @@ sudo apt-get update
 sudo apt-get install -y curl tar gzip dpkg
 ```
 
-Download and install the binary (example for Raspberry Pi 4/5, usually `arm64`):
+Check `dpkg --print-architecture` first. The example assumes 64-bit Raspberry Pi OS (`arm64`). Replace `vX.Y.Z` with the actual [Klon release tag](https://github.com/woliveiras/klon/releases) and verify that the archive name matches the release.
 
 ```bash
 VERSION=vX.Y.Z
-ARCH=arm64   # or amd64
-curl -L -o klon_${VERSION}_linux_${ARCH}.tar.gz \
+ARCH=arm64
+curl -fL -o klon_${VERSION}_linux_${ARCH}.tar.gz \
   https://github.com/woliveiras/klon/releases/download/${VERSION}/klon_${VERSION}_linux_${ARCH}.tar.gz
 sudo tar -C /usr/local/bin -xzvf klon_${VERSION}_linux_${ARCH}.tar.gz klon
 klon --version
@@ -86,17 +86,17 @@ After the clone is complete, you must instruct the Raspberry Pi to boot from the
 sudo raspi-config
 ```
 
-Navigate to **Advanced Options** > **Boot Order** and select **B2 NVMe/USB Boot**.
+Under **Advanced Options**, open **Boot Order** and select the option for your connection. Check that the boot order includes NVMe for a PCIe HAT or USB mass storage for a USB enclosure.
 
 ### Step 4: Finalize and Reboot
 
-Exit `raspi-config`, shut down the system, remove the microSD card, and power it back on. Your Raspberry Pi will now boot from the NVMe SSD.
+Exit `raspi-config` and shut down. Once the Pi is off, remove the microSD card and power it back on.
 
 ```bash
 sudo shutdown now
 ```
 
-You can verify that the root filesystem (`/`) is mounted on the NVMe drive by running `lsblk` again. The output should now show `nvme0n1p2` as the root mountpoint.
+Run `lsblk` again. Check that `/` is mounted on the SSD (`nvme0n1p2` in this example). Keep your original microSD card until you’ve verified that the new system starts and your data is intact.
 
 ### Troubleshooting
 
@@ -104,7 +104,7 @@ You can verify that the root filesystem (`/`) is mounted on the NVMe drive by ru
 
 During the clone, you might encounter a mount failure:
 
-```
+```text
 Mounting /dev/nvme0n1p2 on /mnt/clone
 mount: /mnt/clone: fsconfig() failed: ... Can't lookup blockdev.
 Aborting!
@@ -121,3 +121,8 @@ This error typically means the kernel has not yet recognized the new partitions 
     ```bash
     sudo klon -f --expand-root nvme0n1
     ```
+
+## References
+
+- Raspberry Pi. [Raspberry Pi computer hardware](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html). Official documentation, sections on USB mass storage boot and NVMe SSD boot.
+- William Oliveira. [Klon releases](https://github.com/woliveiras/klon/releases). GitHub release archive.
