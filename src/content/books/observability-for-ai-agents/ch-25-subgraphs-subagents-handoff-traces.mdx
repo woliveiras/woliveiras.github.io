@@ -52,9 +52,8 @@ Open `src/agent_observability/graph.py`. In the existing `AgentState` class, add
 class AgentState(TypedDict, total=False):
     # Keep all fields from the previous chapters, including budget,
     # progress, policy_text, delayed and the managed prompt fields.
+    escalation_reason: str
     escalation_channel: str
-    capture_mode: str
-    capture_policy_version: str
 ```
 
 The new fields are bounded operational values. They are safe to expose as telemetry attributes if needed. Do not add raw escalation notes, user messages, retrieved text, or memory values here just because the subgraph could carry them.
