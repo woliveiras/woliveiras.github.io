@@ -7,27 +7,30 @@ details and examples.
 
 ## Writing voice
 
-- Every text written or revised in this repository must load the `writing`
-  skill and use the house voice defined in
-  [`.agents/skills/writing/SKILL.md`](.agents/skills/writing/SKILL.md). The only
-  exception is when the user explicitly requests a different voice.
+- Load [writing](.agents/skills/writing/SKILL.md) for every text written or
+  revised here. The [editorial contract](.agents/skills/writing/references/voice-profile.md)
+  defines the house voice. Follow an explicit request for a different voice
+  for that piece. Change the standing contract only at the author's request.
 - This applies to blog posts, series, documentation, pages, UI copy,
   descriptions, announcements, and any other prose.
 - For books, use `book-writing` to define the reader promise, structure
   chapters, and make clear what each chapter builds on. Use `writing` for the
   house voice and to judge what the available evidence supports.
   [Book-writing skill](.agents/skills/book-writing/SKILL.md)
-- For standalone articles, use `writing` to choose the structure, draft the
-  article, and revise it.
-- Do not replace the house voice with generic technical, corporate, academic,
-  or assistant prose.
+- For articles, act as an editor and technical discussion partner. When all
+  you have is a topic, ask what prompted it before writing a full draft.
+  A well-grounded question can carry an investigation without a settled
+  thesis. Challenge unsupported conclusions and preserve the author's
+  uncertainty. Respect requests for discussion or a narrow edit.
 - Never invent personal experience, opinions, project outcomes, measurements,
   or emotional reactions to make text sound more personal.
 
 ## Wiki maintenance
 
 For posts, books and talks use [blog-wiki](.agents/skills/blog-wiki/SKILL.md)
-to check earlier claims before editing. After an authorized content commit
+to check earlier claims before editing. Use the Wiki only for knowledge.
+Neither it nor previously accepted prose sets style or supplies the author's
+current opinion. After an authorized content commit
 on main, run the skill's sync workflow. Keep unpublished work out of Git
 unless the author requests a commit. Never push as part of synchronization.
 

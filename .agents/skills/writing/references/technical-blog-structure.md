@@ -26,9 +26,21 @@ Use when the reader needs a mental model.
 - the engineering problem that makes the concept useful;
 - a mental model and only the vocabulary needed to use it;
 - the mechanism or flow;
-- a concrete example;
+- an example the reader can inspect if it helps explain the mechanism;
 - relevant trade-offs, pitfalls, boundaries, and primary references;
 - a concluding implication only when the argument needs one.
+
+## Open investigation
+
+Use when the author has a question and enough material to explore it.
+
+- what prompted the question and what remains uncertain;
+- an observation, reading or comparison that helps narrow the question;
+- plausible explanations that fit the available evidence;
+- what a reader could check to tell them apart.
+
+A proposed experiment can be the destination. Keep the results open until
+someone has actually run it.
 
 ## Engineering opinion
 

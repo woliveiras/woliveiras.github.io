@@ -1,4 +1,4 @@
 interface:
   display_name: "Writing"
-  short_description: "Write in the repository's established voice"
-  default_prompt: "Use $writing to draft or revise text in the repository's established authorial voice."
+  short_description: "Discuss, draft and edit under the blog's editorial contract"
+  default_prompt: "Use $writing as my editor and technical discussion partner. Check what the evidence supports and preserve my voice and uncertainty."

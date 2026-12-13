@@ -2,7 +2,9 @@
 
 New posts live in `src/content/blog/*.mdx` and are validated by the schema in `src/content.config.ts`.
 
-Write posts that match the existing house style: practical, structured, engineering-focused, with a personal voice and concrete examples.
+Use [writing](../.agents/skills/writing/SKILL.md) and its
+[editorial contract](../.agents/skills/writing/references/voice-profile.md).
+The Wiki and earlier posts provide context and sources. They do not set style.
 
 ## Where and How to Create a Post
 
@@ -55,12 +57,15 @@ noTextInOGImage: false
 
 ## Voice, Tone, and House Style
 
-- **Language**: English.
-- **Tone**: technical but accessible; explain jargon when you introduce it.
-- **Personal voice**: include lived experience when it adds clarity ("In my experience…", "For me…", "What I usually do…").
-- **Reader empathy**: assume the reader is busy; make the argument easy to
-  follow without forcing every post into the same structure.
-- **Actionable by default**: prefer step-by-step instructions, commands, expected outcomes, and trade-offs.
+Write in natural English, including when the author thinks through an idea in
+Portuguese. If you have only a topic, use the [author brief](../.agents/skills/writing/references/author-brief.md)
+to ask about the missing context. Work from the author's own observations,
+questions and decisions. A specific investigation can stay open.
+
+Choose the opening that helps the reader follow this thought. A definition,
+some history, a real experience or an earlier article may give them what
+they need. Give a hypothetical example context before introducing it.
+Keep a follow-up understandable to someone arriving at the blog today.
 
 ## Possible Post Shapes
 
@@ -70,7 +75,7 @@ troubleshooting section, or list merely because its category includes one.
 
 ### A) "How to" / tutorial (hands-on)
 
-- Open with the actual problem, failed attempt, or outcome.
+- Make the task and the expected outcome clear.
 - Include requirements only when versions, OS details, accounts, or other
   prerequisites affect the result.
 - Use numbered steps when order matters and show observable checkpoints.
@@ -81,12 +86,11 @@ troubleshooting section, or list merely because its category includes one.
 
 ### B) "Understanding X" / conceptual (mental model + trade-offs)
 
-- Start from the engineering problem that makes the concept necessary.
-- Introduce a mental model and vocabulary after the reader has a reason to care.
+- Explain what the concept helps the reader understand.
 - Explain the mechanism with an example, diagram, or comparison when useful.
 - Include only the trade-offs and pitfalls that change how the concept should be
   used.
-- Add a final implication and references when they add information.
+- Show how to check the explanation or where it stops applying.
 
 ### C) Short note / opinion (personal + practical)
 
@@ -139,12 +143,12 @@ If the post covers cracking, exploitation, or offensive security:
 
 - Check that the frontmatter has all required keys, an ISO `pubDate`, 3–7
   `tags`, and the publication state authorized for this post.
-- The opening gives the reader a concrete problem, claim, result, or reason to
-  continue. It does not need to preview the entire article.
+- Readers can follow the question, claim or task without a formulaic opening.
+  An example demonstrates what the article claims, with its limits clear.
 - Commands are explicit (paths, filenames, placeholders) and use `sh` fences.
-- Conclusions add an implication, next action, or unresolved boundary; omit
-  them when they would only recap. Posts that rely on external material include
-  `## References`.
+- The ending fits the piece, whether it leaves a practical next step, an open
+  question or the current state of a story. A conclusion section is optional.
+  Posts that rely on external material include `## References`.
 - Tag names are consistent (no typos, no random singular/plural changes).
 
 ## Tags (use existing ones first)

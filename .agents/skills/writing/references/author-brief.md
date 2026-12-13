@@ -1,60 +1,48 @@
-# Author brief
+# The conversation before a draft
 
-Use this brief to collect the material that makes authorial prose possible. It
-is a source check, not a form the author must complete before every edit.
+Start with the author's words. Rough Portuguese notes, a correction in the
+conversation or a question raised by a reading may contain the most useful
+part of the argument. Keep the wording that shows hesitation or conviction
+until you understand what it means. The [editorial contract](voice-profile.md)
+governs the voice.
 
-## Read the material first
+## Decide whether to ask
 
-Derive answers from the request, notes, draft, repository context, and supplied
-evidence before asking questions. Keep rough wording, fragments, reactions, and
-contradictions that reveal how the author is thinking. Do not normalize them
-into article language yet.
+- **Only a topic.** Technical documentation may establish how a feature
+  works while leaving the author's reason for writing open. Ask the author
+  directly before composing article prose. A factual outline with the gap
+  identified can help. A placeholder inside an opening cannot take the
+  place of that conversation.
+- **An experience with several possible lessons.** Identify the specific
+  choice that would change the argument. Ask about it in the language of
+  the conversation. Prefer one question. Avoid a questionnaire.
+- **An open investigation.** A question, the reason it matters and enough
+  detail to explore it are sufficient. Draft from those notes. Preserve
+  what remains unknown, including the difference between a proposed test
+  and a result.
+- **A supported position.** Draft from the evidence and the author's reasons.
+  Keep a relevant objection or exception. Skip questions already answered.
+- **An existing draft.** Treat the author's own draft as source material.
+  Keep supplied details even when the notes don't repeat them. If a draft
+  came from an agent, its use of first person alone cannot establish that
+  the author did something. Resolve doubtful attribution as described in
+  the contract.
+- **A factual task or narrow edit.** Work within scope. Ask only for
+  information you cannot check and that would change the requested output.
 
-A workable brief usually contains:
+## Help the author test an idea
 
-- **Trigger:** What happened, failed, changed, or created the need to write?
-- **Tension:** What first looked obvious, and why was that reading incomplete?
-- **Concrete detail:** Which result, command, error, decision, conversation, or
-  constraint makes the point real?
-- **Position:** What does the author believe, reject, recommend, or remain
-  uncertain about now?
-- **Reader consequence:** What should the reader understand, decide, try, or
-  avoid after reading?
-- **Boundary:** What is unverified, context-dependent, unresolved, private, or
-  outside the article's scope?
+Suppose the author says a new dashboard made incidents shorter. If the
+only measurement is time to acknowledge an alert, point out that a team
+could acknowledge an alert sooner and still take just as long to restore
+service. Check the available timestamps. If recovery times are missing,
+the author can discuss quicker acknowledgment and leave recovery open.
 
-Not every text needs all six fields. It does need enough material to avoid
-substituting a generic industry introduction for the author's point.
+If the author already understands that limit, move on. The question worth
+asking might be why the team chose to measure acknowledgment in the first
+place. Ask only if the answer matters to this piece.
 
-## When information is missing
-
-Ask only questions whose answers would change the argument or voice. Prefer a
-small number of concrete questions such as:
-
-1. What happened that made you want to write this now?
-2. Which assumption or approach did you change after working on it?
-3. What result, failure, command, or example can the article show?
-4. What recommendation are you willing to make, and where does it stop?
-
-If the author cannot provide the missing detail yet, produce an outline or a
-partial factual draft and leave specific placeholders. For example:
-
-`[Author: add the first result that showed the duplication report was misleading]`
-
-Do not use vague placeholders such as `[add personal story]`. Say what evidence
-the paragraph needs and why.
-
-## Briefing modes
-
-- **Draft from a topic:** require a trigger or tension, a concrete detail, and a
-  position or intended reader consequence before writing the full article.
-- **Draft from notes:** infer the brief, show unresolved gaps only when they
-  block the argument, then draft.
-- **Revise an existing draft:** treat the draft as the brief. Preserve its
-  supplied facts, opinions, uncertainty, humor, and personal constraints.
-- **Documentation or reference:** skip personal questions. Ask only for missing
-  behavior, audience, versions, constraints, or expected outcomes.
-
-The briefing ends when the source can support a specific opening, an honest
-argument, and a useful ending. More questions do not automatically produce a
-better voice.
+Keep verified facts, the author's judgment and your suggestions distinct.
+When the author replies, incorporate the answer and continue. Never turn
+a suggestion into a first-person memory or use research to supply a personal
+position the author never expressed.

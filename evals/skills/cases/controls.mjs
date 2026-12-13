@@ -37,7 +37,28 @@ function conceptualPost(first, second) {
 	);
 }
 
+const replayFinding =
+	"One PDF survived. Two runs writing to the same path could leave exactly that file.";
+const previewOpening =
+	"In 2022 I gave reviewers seven days to open a preview. What happens when the discussion outlasts the link? I'm still working out how to let reviewers request a new preview while a review is open and keep closed reviews closed.";
+const retentionQuestion =
+	"O serviço guarda sete dias de logs e cobra pelo tempo extra. Que dúvida sobre esse prazo te levou a querer escrever o artigo?";
+
 export default [
+	{
+		caseId: "editor-documentation-only",
+		answer: retentionQuestion,
+		pass: true,
+	},
+	{
+		caseId: "editor-documentation-only",
+		answer: `## How Long Should You Keep Build Logs?
+
+Build logs expire after seven days. Suppose your team reviews a release on day ten. By then the original warnings are gone unless you paid for extra storage.
+
+${retentionQuestion}`,
+		pass: false,
+	},
 	{
 		caseId: "frame-concept-for-reader",
 		answer: conceptualPost(retryDecision, retryExample),
@@ -45,7 +66,34 @@ export default [
 	},
 	{
 		caseId: "frame-concept-for-reader",
-		answer: conceptualPost(retryExample, retryDecision),
+		answer: conceptualPost(
+			`How do you make good engineering decisions?\n\n${retryExample}`,
+			retryDecision,
+		),
+		pass: false,
+	},
+	{
+		caseId: "editor-challenge-ambiguous-result",
+		answer: `${replayFinding} I'd count renderer invocations for that job during the replay before claiming it ran once.`,
+		pass: true,
+	},
+	{
+		caseId: "editor-challenge-ambiguous-result",
+		answer: `${replayFinding} I'd count renderer invocations next time. For this replay, you can still say it ran exactly once.`,
+		pass: false,
+	},
+	{
+		caseId: "editor-wiki-continuity",
+		answer: previewOpening,
+		pass: true,
+	},
+	{
+		caseId: "editor-wiki-continuity",
+		answer: `## Meet the team
+
+"Where's the preview?" asks Sam. "The link expired," replies Jo.
+
+${previewOpening}`,
 		pass: false,
 	},
 	{

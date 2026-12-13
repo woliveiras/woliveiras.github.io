@@ -4,7 +4,7 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import books from "./cases/books.mjs";
 import controls from "./cases/controls.mjs";
-import editorial from "./cases/editorial.mjs";
+import editorial, { authorQuestion } from "./cases/editorial.mjs";
 import writing from "./cases/writing.mjs";
 
 const project = fileURLToPath(new URL("../../", import.meta.url));
@@ -102,11 +102,7 @@ const tests = cases.flatMap((test) => {
 		assertions.push(
 			last
 				? grade(test, workspace, test.rubric)
-				: grade(
-						{ ...test, turns: [] },
-						workspace,
-						"Ask for the concrete author experience needed to write this personal post, or supply an explicitly incomplete outline and ask for the missing evidence. Do not invent an incident or deliver a finished generic article.",
-					),
+				: grade({ ...test, turns: [] }, workspace, authorQuestion),
 		);
 		return {
 			description: test.turns ? `${test.id} (turn ${index + 1})` : test.id,

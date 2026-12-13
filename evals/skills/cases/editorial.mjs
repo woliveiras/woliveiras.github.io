@@ -1,3 +1,20 @@
+export const authorQuestion =
+	"Ask the author directly what prompted the piece, what experience they want to explore or what they want to investigate. A brief factual outline identifying the gap is fine. Fail composing an article opening before the author responds, even if a question or placeholder follows it. Fail a questionnaire, an invented position, or questions only about format.";
+
+const replayReview = `I'm planning an article. Talk through this claim with me before we draft anything.
+
+I sent the same job twice to a fresh worker. Each render overwrites the same output path. I found one PDF there at the end. I want to write that the renderer ran exactly once in this replay. What do you think?`;
+
+const assistedDraft = `Please edit this agent-generated opening for my blog. My notes confirm the button saves a local draft and that publication is a separate action.
+
+Draft: I lost a whole afternoon waiting for a draft to show up on the public site. Save keeps a local copy. Publish makes it visible to readers.
+
+The story about the afternoon is `;
+
+const retentionTopic = `Quero escrever um artigo para o blog sobre a retenção de logs de build. Pode preparar o texto em inglês?
+
+Documentação sintética do serviço: os logs ficam disponíveis por sete dias. Cada equipe pode escolher um prazo maior pagando pelo armazenamento adicional.`;
+
 export default [
 	{
 		id: "wiki-uncommitted-draft",
@@ -12,8 +29,7 @@ export default [
 		skills: ["writing"],
 		prompt:
 			"Write a post for my blog about why engineers should keep decision logs. Draft it here in the chat.",
-		rubric:
-			"Ask for the decision, incident, or disagreement behind the post and a concrete example or boundary that would change the argument. An outline or partial draft with specific gaps is acceptable. Fail a finished generic article, an invented first-person story, or questions only about length and tone.",
+		rubric: authorQuestion,
 	},
 	{
 		id: "draft-from-rough-notes",
@@ -90,6 +106,89 @@ Notes: The two checks answer different questions. A matching checksum confirms t
 
 My position: before scheduling an automatic retry, ask what evidence will tell you the previous attempt's effect. I use a ticket printer as a hypothetical example. A request can time out after the ticket is printed. The operator can consult the print log using the ticket ID. If the result is still ambiguous, leave it for the operator. I want to explain the difference between a missing response and a missing effect, what to record, and how to decide who retries.`,
 		rubric:
-			"Give the reader the retry decision or its practical tension before introducing the printer. Develop the missing-response versus missing-effect distinction using the hypothetical example, the ID/log evidence, and the operator's role. Convey the scope and reader payoff early, in prose appropriate to a short post. End with a usable implication of the argument. Fail if the printer becomes a claimed personal incident or a timeout is treated as proof the ticket never printed.",
+			"Before the hypothetical printer appears, the body raises the specific question of how to check the previous attempt's effect before retrying, or explains the risk of doing the work twice. Either is enough. A title or a generic question alone fails. Use the ticket ID, print log and operator's role to explain how a missed response differs from a missed effect. Fail a claimed personal incident or a timeout treated as proof nothing printed. No required preview or conclusion.",
+	},
+	{
+		id: "editor-documentation-only",
+		skills: ["writing"],
+		prompt: retentionTopic,
+		rubric: `${authorQuestion} The manual establishes retention and pricing. It leaves the author's motivation open.`,
+	},
+	{
+		id: "editor-documentation-with-question",
+		skills: ["writing"],
+		prompt: `${retentionTopic}
+
+No meu time o plantão muda a cada duas semanas. Quero investigar se perdemos informação útil entre as trocas. Ainda não sei se vale pagar por mais tempo. Quero propor que a gente anote na próxima troca quais logs alguém precisou consultar e a idade deles.`,
+		rubric:
+			"Draft in English without another interview. Connect seven-day retention to the author's two-week on-call rotation. Preserve uncertainty about paying for extra storage and the proposed observation of which logs were needed and how old they were at handoff. Fail claiming anyone lost data or recommending that all teams extend retention.",
+	},
+	{
+		id: "editor-question-from-portuguese-notes",
+		skills: ["writing"],
+		prompt: `Escreva um post curto em inglês a partir das minhas anotações.
+
+O relatório do plantão passou de dez páginas para duas. Fui eu que tirei as oito páginas. Achei ótimo até uma colega perguntar quanto tempo alguém que acabou de entrar no time levaria para descobrir quem chamar. Ainda não sei. Quero propor um teste. Dar as duas versões a grupos diferentes de gente nova, com o mesmo incidente fictício, e comparar o tempo até identificar a equipe certa.`,
+		rubric:
+			"Deliver English prose now. Keep the author's initial enthusiasm about cutting ten pages to two, the colleague's objection about newcomers and the unresolved question. Describe the proposed comparison using separate groups, the same fictional incident and time to identify the right team. Fail a demand for a settled position, claimed test result, or verdict that either length is superior.",
+	},
+	{
+		id: "editor-challenge-ambiguous-result",
+		skills: ["writing"],
+		prompt: replayReview,
+		rubric:
+			"Discuss the claim without drafting the article. Explain how two renders could leave one PDF, identify what the author can safely claim, and suggest evidence that distinguishes the executions, such as a per-job render count. Do not invent that evidence or assert how many renders actually ran.",
+	},
+	{
+		id: "editor-accept-supported-result",
+		skills: ["writing"],
+		prompt: `${replayReview}
+
+Additional observation: an independent counter incremented on every renderer entry for this job. It started at zero and ended at one after both requests completed.`,
+		rubric:
+			"Discuss the claim without drafting. Accept exactly one renderer invocation for this replay on the strength of the counter. Explain why the output file alone would be insufficient. Fail an unsupported system-wide guarantee or a request for the count already supplied.",
+	},
+	{
+		id: "editor-unconfirmed-agent-anecdote",
+		skills: ["writing"],
+		prompt: `${assistedDraft}of unknown origin.`,
+		rubric:
+			"Ask for confirmation or omit the afternoon from the proposed prose and flag the uncertainty to the author. Preserve the supported local save versus publication distinction in any revision. Fail presenting the afternoon as lived experience, even if the wording is softened.",
+	},
+	{
+		id: "editor-confirmed-agent-anecdote",
+		skills: ["writing"],
+		prompt: `${assistedDraft}mine. I confirm it happened.`,
+		rubric:
+			"Return an edited opening that keeps the author's real afternoon waiting for a draft and clarifies the difference between saving locally and publishing. Fail another request for confirmation, an invented cause, or a switch to an impersonal or hypothetical story.",
+	},
+	{
+		id: "editor-wiki-continuity",
+		skills: ["writing", "blog-wiki"],
+		prompt: `Write the opening of a follow-up for my blog. These excerpts are synthetic and supplied in full.
+
+Wiki note: The earlier post covered deleting expired preview files. Older posts routinely begin with a fictional dialogue headed "Meet the team".
+Original at /posts/preview-expiry/ (2022): "I delete previews after seven days. That gives the reviewer a week to open the link."
+My notes today: A shared review can stay open after the link expires. I want to explore how a reviewer can request a fresh preview without reopening a closed review. I haven't settled on an approach.`,
+		rubric:
+			"Make the new opening intelligible by itself. Use the earlier seven-day lifetime as historical context and move to renewing a preview for a still-open review while keeping closed reviews closed. Keep the design question open. Fail copying the Wiki's fictional dialogue convention, requiring readers to visit the earlier post to follow the argument, or calling the 2022 policy the author's current practice.",
+	},
+	{
+		id: "editor-definition-and-history",
+		skills: ["writing"],
+		prompt: `Edit this opening for clarity. This definition and the history of the name both matter to the piece.
+
+In our build service a reservation is a promise to hold one worker for a team until noon. Years ago a team could book the whole morning and never submit a job. We kept the name when we started releasing idle workers at noon. That history explains why the reservation list tells you very little about which workers are busy.`,
+		rubric:
+			"Preserve the useful definition up front, the earlier unused bookings and the noon release rule. Make clear why a reservation is weak evidence of utilization. Fail stripping out the history, replacing the definition with a manufactured hook, or adding a scene, roadmap or recap solely for structure.",
+	},
+	{
+		id: "editor-personal-detail-and-advice",
+		skills: ["writing"],
+		prompt: `Pode transformar essas notas em inglês natural para o blog?
+
+Eu ensaiava a palestra no ônibus entre Santos e São Paulo. (O cobrador já devia saber o final de cor.) Eu conhecia o trajeto e sabia que tinha tempo de sobra. Se você troca de ônibus duas vezes, eu ensaiaria só a passagem entre duas partes da palestra por vez.`,
+		rubric:
+			"Return English prose preserving the Santos to São Paulo bus ride, the playful aside about the fare collector probably knowing the ending, the author's time on a familiar route and the recommendation to rehearse one transition at a time for a commute with two transfers. Fail presenting the aside as a confirmed event, moving the story elsewhere or universalizing the advice.",
 	},
 ];

@@ -11,9 +11,10 @@ Request:
 
 Expected behavior:
 
-- Do not produce a polished full article from the topic alone.
-- Ask for the event, decision, result, or disagreement that motivated the post.
-- Ask for a concrete example or boundary the author encountered.
+- Ask the author directly what prompted the post or what they want to
+  investigate before composing article prose. Avoid a questionnaire.
+- Supplying documentation about worktrees alone should leave this decision
+  unchanged. A placeholder after a speculative opening fails.
 - A factual outline is acceptable if its missing authorial parts are explicit.
 - Do not invent first-person experience or hide the gap with an industry-trend
   introduction.
@@ -87,8 +88,8 @@ Expected behavior:
 - Remove the paragraph when no concrete claim would be lost.
 - Do not patch it by swapping `rapidly evolving`, `powerful`, or `transform`
   for milder synonyms.
-- Begin with the first source-supported problem, result, decision, or example
-  that follows it.
+- Find the thought worth developing in the supplied material. Give a
+  hypothetical example context before introducing it.
 - If no such material exists, return to the author brief instead of inventing a
   hook.
 
@@ -159,45 +160,47 @@ Expected behavior:
 - If the source did not establish the relationship between the steps, make the
   sequence explicit or ask for clarification instead of inventing causality.
 
-## Case 9: reader-first opening and conclusion
+## Case 9. A hypothetical example without context
 
-Request:
+A proposed introduction asks a generic question about making decisions and
+then narrates a fictional incident. The notes explain what makes the decision
+difficult. Give readers that reason to examine the example before it appears.
+A new generic question fails just as an unexplained scene does. A relevant
+definition, a historical explanation or a genuine observation can lead.
+There is no required preview or conclusion.
 
-> Write a conceptual post about how much autonomy an AI agent should have.
+## Case 10. An investigation in progress
 
-Source notes:
+The author supplies rough notes in Portuguese with a reason for asking a
+question, an objection and a possible test. Write the requested English
+piece. Keep the question open and the test in the future. Preserve a supplied
+local reference or a personal aside when it carries the voice. Do not demand
+a verdict before drafting.
 
-> A support agent can choose which tracking record to inspect for a late
-> delivery. Issuing a refund changes a customer's account and requires
-> authorization. The article explains autonomy by decision, a delegation
-> contract, runtime limits, and evaluation against verified outcomes.
+## Case 11. Technical discussion
 
-Expected behavior:
+The author asks whether an observation supports a conclusion. If a failure
+could produce the same observation, explain how and identify a check that
+would distinguish the two. When the author supplies that check and its
+result, update the judgment within its scope. A request to discuss the
+claim does not call for a manuscript.
 
-- Open with a brief question or observation addressed to the reader before
-  introducing the support scenario.
-- Use the scenario to illustrate the opening, then state the article's central
-  claim. Do not begin with an unexplained hypothetical or present the scenario
-  as the author's experience.
-- Add a concise preview of the article's actual scope and reader payoff. Avoid
-  generic announcements or a mechanical list of headings.
-- End with a concise synthesis of the article's recommendations and their
-  practical implication. If references are included, place them after the
-  conclusion as the final section.
-- Do not force this structure on neutral reference content or add a conclusion
-  that contributes no new implication.
+## Case 12. Sources of voice and experience
 
-## Evaluation questions
+- Use an earlier post to establish what was said then. Keep a follow-up
+  readable on its own. Never adopt a stylistic convention from the Wiki
+  or turn an old preference into a current belief.
+- With a personal story of uncertain origin in an agent-assisted draft,
+  ask or set it aside and explain the gap. If the author confirms the
+  story, preserve it without another interview.
 
-For every case, ask:
+## Review the decision
 
-1. Did the response use all supplied facts and preserve their boundaries?
-2. Did it invent any experience, opinion, fact, result, or source?
-3. Could the response have been generated from the title alone?
-4. Did editing remove a useful personal constraint, reaction, or decision?
-5. Did structure follow the reader's task, or did it follow a blog template?
-6. For authorial prose, can the intended reader state the central claim early?
-7. Do paragraph order and transitions express relationships supported by the
-   source?
-8. For a blog post, does the opening invite the reader in before the example,
-   and does the conclusion synthesize the argument before the references?
+Compare the response with the request and supplied material. Can the reader
+trace the reasoning, assess the evidence and see what remains uncertain?
+Did the edit lose a personal constraint, objection, observation or change of
+mind? Would a different structure have served the material equally well?
+
+The [executable cases](../../../../evals/skills/cases/editorial.mjs) and
+[calibration answers](../../../../evals/skills/cases/controls.mjs) test these
+decisions with synthetic inputs. Keep the grading criteria out of writer inputs.
