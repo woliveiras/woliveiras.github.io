@@ -211,7 +211,7 @@ task root: 0s -> 12s
 └── tool call: 9s -> 12s
 ```
 
-The sum of child spans is 3 + 1 + 5 + 3 = 12 seconds. In this simple sequential section, it matches end-to-end time. If retrieval and policy check run in parallel, adding spans would overstate user-visible latency.
+The child spans add up to 12 seconds. So does the root. Look at the first two seconds to see why that agreement is misleading. No child covers the first second. From 1s to 2s, retrieval and the policy check both run, so you count the same second twice. The children cover 11 distinct seconds. Before you optimize either operation, find out what the root was doing before retrieval started and which result the model had to wait for.
 
 Useful latency breakdowns:
 
