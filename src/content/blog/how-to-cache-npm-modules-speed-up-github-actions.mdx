@@ -2,6 +2,7 @@
 title: "How to cache NPM modules to speed up the GitHub Actions"
 description: "Learn how to cache NPM modules in GitHub Actions to reduce build times and improve CI efficiency. Optimize your workflow with simple and effective steps."
 pubDate: "Mar 26 2025"
+updatedDate: "2026-12-13"
 published: true
 tags:
   [
@@ -16,6 +17,7 @@ And it's common to have something like this example, where we have the install p
 
 ```yml
 jobs:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,43 +78,21 @@ We can do it by adding these lines:
       ${{ runner.os }}-npm-
 ```
 
-## Breakdown
+## What gets reused?
 
-- `- name: Cache Node.js modules`: This line gives a name to this particular step in the workflow.
-  - `uses: actions/cache@v4`: This indicates that the step will use the official GitHub Action called "cache" at version 4. This action is designed to cache dependencies to speed up our workflows.
-  - `with:` This keyword introduces the input parameters for the cache action:
-    - `path: ~/.npm`: Specifies the directory to be cached. In this case, it's the default location where npm stores downloaded packages (`~/.npm`).
-    - `key: ${{ runner.os }}-npm-${{ hashFiles('*/*/package-lock.json') }}`: Defines the cache key. The key determines whether a cache hit occurs (i.e., whether the cache can be reused).
-      - `${{ runner.os }}` is the operating system of the runner executing the job.
-      - `npm-` is just static text within the key.
-      - `${{ hashFiles('*/*/package-lock.json') }}` calculates a hash based on the contents of all `package-lock.json` files in the repository. If the `package-lock.json` file hasn't changed, the hash will be the same, and the cache will be hit.
-    - `restore-keys: |  ${{ runner.os }}-npm-`: Provides fallback keys in case the primary key doesn't result in a cache hit. In this case, it will try to restore a cache that matches the runner's OS and contains "npm" in the key.
+The [cache action](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) saves the npm downloads in `~/.npm`. Each job still runs `npm ci` to install the dependencies from its lockfile.
 
-## How it Works
+The key combines the runner OS with `hashFiles('**/package-lock.json')`, which includes lockfiles in the repository root and in subdirectories. If the lockfiles stay the same, a later run can restore the exact cache when one is available.
 
-1. Cache Creation:
-
-- When the workflow runs, this step calculates the cache key based on the OS and the hash of the `package-lock.json` file(s). Example of cache key `ubuntu-latest-npm-abc123`.
-- It then checks if a cache with that key exists.
-- If it doesn't exist, the action caches the `~/.npm` directory with the generated key.
-
-2. Cache Restoration:
-
-- On subsequent workflow runs, the same cache key is calculated.
-- The action checks if a cache with that key exists.
-- If it does, the action restores the cached `~/.npm` directory, avoiding the need to re-download all the npm packages.
-- If the primary key doesn't match, the action tries the restore keys as fallbacks.
-
-## Key Point
-
-The cache key is crucial. By including the hash of the `package-lock.json` file in the key, the cache is only reused if the project's dependencies haven't changed. If the `package-lock.json` file changes (indicating that dependencies have been updated), a new cache key is generated, and a fresh cache is created.
+What happens when you update just one package? The key changes. The `restore-keys` prefix lets the job reuse an older cache for the same OS, so npm can still find downloads for packages you didn’t change. After a successful job, the action can save the updated cache under the new key.
 
 ## Final version
 
 The final version of our workflow with the cache option should be something like this:
 
-```yml ins={5,6,7,8,9,10,11,25,26,27,28,29,30,31,46,47,48,49,50,51,52}
+```yml
 jobs:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -182,9 +162,9 @@ jobs:
 
 ## Conclusion
 
-Caching NPM modules in GitHub Actions significantly speeds up our workflows by avoiding redundant downloads of dependencies. Utilizing the `actions/cache@v4` action with a key based on the `package-lock.json` hash ensures that the cache is only used when dependencies remain unchanged. This optimization reduces build times and improves overall pipeline efficiency, leading to faster development cycles.
+To see whether the cache pays off for your project, compare the time spent restoring and saving it with the time saved in `npm ci`. Check a run after a lockfile change too.
 
 ## References
 
 - [Cache dependencies and build outputs in GitHub Actions](https://github.com/actions/cache)
-- [GitHub - Caching dependencies to speed up workflows](https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/caching-dependencies-to-speed-up-workflows)
+- GitHub. [Dependency caching reference](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching). GitHub Docs.
