@@ -475,7 +475,7 @@ score =
 | Component | Interpretation |
 | --- | --- |
 | Event frequency | Log-normalized recurrence so one spike does not dominate everything. |
-| Trend | Change in mean events per equal-duration bucket between the older and newer parts of the window. |
+| Trend | Change in mean events per equal-duration bucket across the last 24 hours. |
 | Recency | How recently the issue was last observed. |
 | Severity | Fatal and error outrank warning, subject to product policy. |
 | Regression | Regressed or escalating issues outrank stable ongoing issues. |
@@ -708,7 +708,7 @@ Treat the ignored patterns as a starting policy. A network error, for example, m
 
 ### Step 3: implement the deterministic selector
 
-Create the selector:
+The [Sentry issues API](https://docs.sentry.io/api/events/list-an-organizations-issues/) separates the query period from the series returned for each issue. I use `statsPeriod=7d` to find candidates and `groupStatsPeriod=24h` to score the recent trend. The selector accepts whole days for the lookback. If Sentry returns no series, the trend contributes a neutral score.
 
 ```javascript title="scripts/sentry/weekly-triage.mjs"
 import { readFile, writeFile } from "node:fs/promises";
@@ -725,6 +725,11 @@ export function clamp(value, minimum = 0, maximum = 1) {
 export function eventFrequency(count, minimumEvents) {
   const numericCount = Number(count);
   return clamp(Math.log1p(numericCount) / Math.log1p(minimumEvents * 100));
+}
+
+function daysInWindow(value) {
+  if (!/^[1-9]\d*d$/.test(value)) throw new Error("Expected a lookback in whole days, e.g. 7d");
+  return Number(value.slice(0, -1));
 }
 
 export function recency(lastSeen, now = new Date(), lookbackDays = 7) {
@@ -770,10 +775,10 @@ export function blastRadius(issue) {
 }
 
 export function scoreIssue(issue, selection, now = new Date()) {
-  const lookbackDays = Number.parseInt(selection.lookback, 10);
+  const lookbackDays = daysInWindow(selection.lookback);
   const score =
     0.25 * eventFrequency(issue.count, selection.minimumEvents) +
-    0.20 * trend(issue.stats?.[selection.lookback] ?? issue.stats?.["24h"] ?? []) +
+    0.20 * trend(issue.stats?.["24h"] ?? []) +
     0.15 * recency(issue.lastSeen, now, lookbackDays) +
     0.10 * severity(issue.level) +
     0.10 * regression(issue) +
@@ -801,7 +806,7 @@ export function exclusionReason(issue, selection, now = new Date()) {
   );
   if (ignored) return "known_or_external_noise";
 
-  const lookbackDays = Number.parseInt(selection.lookback, 10);
+  const lookbackDays = daysInWindow(selection.lookback);
   if (recency(issue.lastSeen, now, lookbackDays) === 0) {
     return "outside_lookback";
   }
@@ -888,6 +893,7 @@ This report contains aggregate and sanitized metadata only.
 }
 
 async function fetchIssues(config, token) {
+  daysInWindow(config.selection.lookback);
   const url = new URL(
     `/api/0/organizations/${config.sentry.organization}/issues/`,
     config.sentry.regionUrl
@@ -896,6 +902,7 @@ async function fetchIssues(config, token) {
   url.searchParams.append("environment", config.sentry.environment);
   url.searchParams.set("query", `is:unresolved lastSeen:-${config.selection.lookback}`);
   url.searchParams.set("statsPeriod", config.selection.lookback);
+  url.searchParams.set("groupStatsPeriod", "24h");
   url.searchParams.set("sort", "freq");
   url.searchParams.set("limit", "100");
 
@@ -987,7 +994,7 @@ function issue(overrides = {}) {
     metadata: { title: "Duplicate event listener registration" },
     project: { slug: "platform-console" },
     stats: {
-      "7d": [[1, 10], [2, 15], [3, 20], [4, 35]]
+      "24h": [[1, 10], [2, 15], [3, 20], [4, 35]]
     },
     permalink: "https://example.sentry.io/issues/100/",
     ...overrides
@@ -1031,6 +1038,13 @@ test("a flat trend stays neutral across odd and even windows", () => {
   assert.equal(trend([[0, 0], [1, 0]]), 0.5);
   assert.equal(trend([[0, 0], [1, 4]]), 1);
 });
+
+test("scores the 24h series independently of the query window", () => {
+  const rising = issue({ stats: { "24h": [[0, 1], [1, 3]] } });
+  const flat = issue({ stats: { "24h": [[0, 2], [1, 2]] } });
+  assert.ok(scoreIssue(rising, selection, now) > scoreIssue(flat, selection, now));
+  assert.throws(() => scoreIssue(flat, { ...selection, lookback: "24h" }, now), /whole days/);
+});
 ```
 
 Run it locally:
@@ -1039,7 +1053,7 @@ Run it locally:
 node --test scripts/sentry/weekly-triage.test.mjs
 ```
 
-The command should report five passing tests. Before the pilot, add fixtures from sanitized API responses for missing fields, cursor pagination, rate limits, 401, 403, 429, and 5xx responses.
+The command should report six passing tests. Before the pilot, add fixtures from sanitized API responses for missing fields, cursor pagination, rate limits, 401, 403, 429, and 5xx responses.
 
 ### Step 5: create a read-only Sentry token
 
