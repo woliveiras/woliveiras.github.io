@@ -2,6 +2,7 @@
 title: "Code Review in the AI Era: We Need to Change"
 description: "AI agents are reshaping how we write code, but our engineering practices haven't caught up. A deep look at the challenges of code review, the growing gap between code produced and code understood, and why none of the current solutions feel complete yet."
 pubDate: "2026-03-25"
+updatedDate: "2026-12-13"
 published: true
 tags: ["ai-engineering", "engineering-practices", "software-engineering", "ai-agents", "collaboration", "code-review"]
 ---
@@ -14,7 +15,9 @@ I've spent the last few weeks reading everything I could find on this topic: res
 
 ## The new bottleneck
 
-The data tells a clear story. Faros AI analyzed 10,000+ developers across 1,255 teams and found that AI adoption leads to +21% tasks completed and +98% more PRs merged. Sounds great, until you see the other side: +91% increase in review time, +154% increase in average PR size, and +9% more bugs per developer. There was no significant correlation between AI adoption and improvement at the organizational level.
+[Faros AI](https://www.faros.ai/blog/ai-software-engineering) analyzed telemetry from more than 10,000 developers across 1,255 teams. Developers on teams with high AI adoption completed 21% more tasks and merged 98% more PRs. Sounds great, until you look at review time, which was 91% higher. Faros also reported a 154% increase in average PR size and 9% more bugs per developer associated with AI adoption. The study found no significant correlation with improvement at the company level.
+
+These are associations across teams. The study doesn’t tell us how much time you’d save or lose by giving one developer an assistant.
 
 DORA's 2025 research confirmed the pattern from a different angle: AI is an amplifier. Teams with strong engineering fundamentals benefit. Teams without them get worse, faster.
 
@@ -51,7 +54,7 @@ Here's what makes this hard. Code review serves at least four purposes beyond ca
 3. **Mentoring**: seniors teach juniors (and learn from them)
 4. **Maintaining a shared mental model** of how the system works
 
-If we drop code review because it doesn't scale, we lose all of this. If we keep it as-is, we're asking humans to review AI-generated PRs that are 154% larger than before with the same time and cognitive capacity. Neither option works.
+If we drop code review because it doesn’t scale, we lose all of this. If we keep it as-is, who’s going to find the extra time to understand those larger changes? The 154% figure is about average PR size across the teams Faros studied. It doesn’t tell us how much bigger a specific PR got because an agent wrote part of it.
 
 As Rachel Laycock (CTO of Thoughtworks) put it: "AI is an accelerator of whatever you already have. Without engineering fundamentals, this velocity multiplier becomes a debt accelerator."
 
@@ -155,7 +158,7 @@ I'll keep using AI agents. I'll keep documenting architecture and writing specs.
 - [Mozilla AI - When Shipping Becomes Too Easy](https://blog.mozilla.ai/when-shipping-becomes-too-easy/)
 - [Anthropic - How AI Impacts Skill Formation](https://www.anthropic.com/research/AI-assistance-coding-skills)
 - [MIT Media Lab - Your Brain on ChatGPT](https://www.media.mit.edu/publications/your-brain-on-chatgpt/)
-- [Faros AI - AI Productivity Paradox Report](https://www.faros.ai/blog/ai-software-engineering)
+- Faros AI. [The AI Productivity Paradox Report 2025](https://www.faros.ai/blog/ai-software-engineering). Industry research report, analysis as of June 2025.
 - [HBR - AI Doesn't Reduce Work, It Intensifies It](https://hbr.org/2026/02/ai-doesnt-reduce-work-it-intensifies-it)
 - [Martin Fowler - Future of Software Development](https://martinfowler.com/bliki/FutureOfSoftwareDevelopment.html)
 - [Martin Fowler - Fragments Feb 9, 2026](https://martinfowler.com/fragments/2026-02-09.html)
