@@ -97,7 +97,7 @@ This table is not a ranking of the six tools. It groups common usage patterns, s
 
 Commercial plans change quickly. The prices and limits in the sections below reflect the public offer available on November 25, 2026 and should be checked at checkout.
 
-First, I'll look at each tool's pricing model and the features it offers. Then I'll compare those features side by side in a table. If you prefer, you can skip straight to the comparison.
+The plan descriptions below use that November snapshot. The [comparison table](#features-mentioned-for-each-tool) pairs one documented workflow per tool with a cost you can measure in a pilot.
 
 ### OpenCode
 
@@ -107,7 +107,7 @@ The practical advantage is **control**: the same agent can route work across pro
 
 ### Cursor
 
-Cursor's current individual plans range from free to US\$ 200 per month, with Plus at US\$ 8, Premium at US\$ 30, Super at US\$ 100, and Ultra at US\$ 200. Cursor models use a shared weekly pool. Third-party eligible usage is charged separately.
+At the November cutoff, Cursor’s individual plans ranged from free to US\$ 200 per month, with Plus at US\$ 8, Premium at US\$ 30, Super at US\$ 100, and Ultra at US\$ 200. Cursor models use a shared weekly pool. Third-party eligible usage is charged separately.
 
 For teams, the product combines editor context, a project agent, cloud execution, browser artifacts, and integrations. Cursor can be worth testing where those surfaces remove handoff and review time. The extra third-party token charges and legacy-plan differences make a screenshot of an old “US\$ 20 Pro” plan especially misleading.
 
@@ -121,19 +121,19 @@ The product is strongest as a whole workflow rather than only an answer generato
 
 Codex Plus costs US\$ 20, while Pro is priced at US\$ 100, US\$ 200, or US\$ 500 by usage route. Business starts at US\$ 25 per seat for Standard or US\$ 125 for Premium, with annual equivalents.
 
-Codex offers CLI, IDE, app, cloud worktrees, [sandboxing](/posts/how-codex-sandboxes-local-commands/), skills, MCP, and subagents. That is useful for a measurable handoff: implementation in one environment, independent verification in another, and a clear artifact for review. API usage remains a separate billing route.
+Codex offers CLI, IDE, app, Git worktrees, cloud environments, [sandboxing](/posts/how-codex-sandboxes-local-commands/), skills, MCP, and subagents. That is useful for a measurable handoff: implementation in one environment, independent verification in another, and a clear artifact for review. API usage remains a separate billing route.
 
 ### Gemini CLI and Antigravity
 
 The Google route depends on the account and product used. Individual Google AI plans start at US\$ 4.99 or US\$ 9.99 with storage and offer Pro and Ultra tiers. Antigravity has its own Free and paid plans, while API and cloud routes have separate billing.
 
-Antigravity and Gemini CLI make browser use, IDE work, remote agents, Android workflows, and model routing plausible. That breadth is not yet evidence of low cost per accepted product task. Check the exact CLI, plan, API entitlement, and legacy migration route before comparing two screenshots from different dates.
+Google announced a [transition from Gemini CLI to Antigravity CLI](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/). If your team uses Gemini CLI, check which extensions, credentials and billing arrangements carry over before estimating the cost of moving to Antigravity.
 
 ### GitHub Copilot
 
 Copilot starts at US\$ 10 for an individual Pro plan and US\$ 39 for Pro+, with Max at US\$ 100. Organizations can use Business or Enterprise plans, while AI Credits and Actions may add metered usage.
 
-The strongest case for Copilot is organizational fit. Issue and pull request context, branch protection, IDE integration, Actions, and team review live in one ecosystem. If your team opens more pull requests during the pilot, count the extra review time and runner usage. The subscription price can stay the same while both costs go up.
+The strongest case for Copilot is organizational fit. Issue and pull request context, branch protection, IDE integration, Actions, and team review live in one ecosystem. If your team opens more pull requests during the pilot, count the extra review time and runner usage. The subscription price can stay the same while both costs go up. Compare a [Copilot CLI](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-cli) session in your terminal with a [task delegated through GitHub](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github). Where the agent executes affects which compute usage you need to count.
 
 ### Features mentioned for each tool
 
@@ -147,18 +147,18 @@ The strongest case for Copilot is organizational fit. Issue and pull request con
   <div
     className="feature-matrix-scroll-viewport"
     role="region"
-    aria-label="Feature comparison table"
+    aria-label="Example coding workflows and costs to measure"
     tabIndex={0}
   >
 
-| Tool | Open source | BYOK / local | IDE | CLI / terminal | Desktop / app | Cloud / remote agents | Browser / visual | Hooks / skills / MCP | Subagents | GitHub workflow | Team plans | Android workflow |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| OpenCode | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| Cursor | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| Claude Code | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| OpenAI Codex | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
-| Gemini CLI / Antigravity | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ |
-| GitHub Copilot | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
+| Tool | Example workflow | What to measure per accepted task |
+| --- | --- | --- |
+| OpenCode | [Terminal client](https://opencode.ai/docs/cli/) with your chosen provider | Provider charges or local compute time |
+| Cursor | [Cloud agent](https://cursor.com/docs/cloud-agent/capabilities) with browser access | Agent usage and time reviewing artifacts |
+| Claude Code | [Move work between terminal and cloud](https://code.claude.com/docs/en/claude-code-on-the-web) | Usage and time spent on handoffs |
+| OpenAI Codex | [Run a task in a cloud environment](https://learn.chatgpt.com/docs/environments/cloud-environments) | Environment setup and independent verification |
+| Google Antigravity | [Delegate to a remote agent](https://antigravity.google/docs/remote-agents/) | Plan access, remote usage and review time |
+| GitHub Copilot | [CLI](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-cli) or [cloud session](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) | AI credits, runner usage and review time |
 
   </div>
 
@@ -166,7 +166,7 @@ The strongest case for Copilot is organizational fit. Issue and pull request con
 
 </div>
 
-*Availability can depend on the plan, account, and product surface. Gemini CLI and Antigravity are grouped here, so a feature may belong to only one of those surfaces.*
+*These are examples, not a feature inventory. Check the plan, account and organization settings you will actually use. The [execution boundaries guide](/posts/coding-agent-execution-boundaries/) explains why the interface you start from and the environment that runs the code can differ.*
 
 ## A simple break-even example
 
@@ -251,10 +251,12 @@ Before you upgrade, check which part of the task costs you the most. If it's the
 - Shilin Zhu. [Introducing FrontierHarness Eval v1.1](https://runta.com/blog/introducing-frontierharness-eval-v1-1/). RUNTA, industry benchmark with Baseten, November 17, 2026.
 - Cursor. [CursorBench](https://cursor.com/evals). Vendor benchmark, live results.
 - Dimitri Mazmanov. [Portal by Spotify cut my Claude Code token usage by 90%](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90). Spotify Engineering, practitioner account, September 3, 2026.
+- GitHub. [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-cli) and [GitHub Copilot on GitHub.com and GitHub Mobile](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github). Product documentation, checked December 13, 2026.
 - GitHub. [Plans for GitHub Copilot](https://docs.github.com/en/copilot/get-started/plans) and [Models and pricing for GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing). Product documentation, accessed November 25, 2026.
 - OpenAI. [Pricing](https://learn.chatgpt.com/docs/pricing), [What is ChatGPT Plus?](https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus), [Worktrees](https://learn.chatgpt.com/docs/environments/git-worktrees), and [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments). Product documentation, accessed November 25, 2026.
 - Anthropic. [Plans & pricing](https://claude.com/pricing), [Extend Claude Code](https://code.claude.com/docs/en/features-overview), and [Use Claude Code in the cloud](https://code.claude.com/docs/en/claude-code-on-the-web). Product documentation, accessed November 25, 2026.
 - Cursor. [Pricing](https://cursor.com/pricing), [Models & Pricing](https://cursor.com/docs/models-and-pricing), and [Capabilities](https://cursor.com/docs/cloud-agent/capabilities). Product documentation, accessed November 25, 2026.
+- OpenCode. [CLI intro](https://opencode.ai/docs/cli/). Product documentation, checked December 13, 2026.
 - OpenCode. [Intro](https://opencode.ai/docs/), [Go](https://opencode.ai/docs/console/go/), and [Providers](https://opencode.ai/docs/providers/). Product documentation, accessed November 25, 2026.
 - Google. [Google AI Pro & Ultra](https://gemini.google/us/subscriptions/?hl=en), [Plans](https://antigravity.google/docs/plans), [Browser use](https://antigravity.google/docs/browser), and [Remote Agents](https://antigravity.google/docs/remote-agents/). Product documentation, accessed November 25, 2026.
 - Dmitry Lyalin and Taylor Mullen. [An important update: Transitioning Gemini CLI to Antigravity CLI](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/). Google Developers Blog, product announcement, May 19, 2026.
