@@ -9,16 +9,16 @@ In the coverage exercise, someone had to remember to run the gate. CI ran the ga
 
 ## Put the check where it will run
 
-Start from `lab-coverage` in your lab fork with Node `24.22.3`. Note the existing hooks path. The local setting affects this repository, including its other worktrees.
+Start from `lab-coverage` in your lab fork with Node `24.22.3`. Check where Git looks for hooks. The [worktrees you used to compare registration fixes](/books/hands-on-coding-assistants/chapters/building-your-harness/#choose-one-change-to-make-repeatable) share the repository configuration by default. A local `core.hooksPath` setting would follow you into those checkouts too.
 
 ```sh
 git switch -c local-checks lab-coverage
 node --version
-git config --local --get core.hooksPath
+git config --show-origin --get core.hooksPath
 mkdir -p .githooks
 ```
 
-An empty result from `git config --get` means the local setting was absent. Save the hook as `.githooks/pre-commit`.
+If the command prints nothing, check the default hooks directory with `git rev-parse --git-path hooks`. Use a disposable lab clone without existing hooks for this exercise. The [Git `-c` option](https://git-scm.com/docs/git) selects the lab hook directory for one command and replaces the usual hook path for that invocation. Save the [pre-commit hook](https://git-scm.com/docs/githooks) as `.githooks/pre-commit`.
 
 ```sh title=".githooks/pre-commit"
 #!/bin/sh
@@ -41,15 +41,14 @@ Run these commands yourself. Setting the executable bit allows Git to run the sc
 
 ```sh
 chmod +x .githooks/pre-commit
-git config --local core.hooksPath .githooks
 printf '\nLocal verification exercise.  \n' >> README.md
 git add -- README.md
-git commit -m "Exercise the pre-commit gate"
+git -c core.hooksPath=.githooks commit -m "Exercise the pre-commit gate"
 ```
 
-Expect Git to identify the trailing whitespace and stop before the coverage command. Check `git status --short` and read the staged diff. Remove the spaces you added, stage `README.md` again, and retry the same commit. This time the hook should run tests and print the coverage counts before Git creates the commit.
+Expect Git to identify the trailing whitespace and stop before the coverage command. Check `git status --short` and read the staged diff. Remove the spaces you added, stage `README.md` again, and repeat the entire `git -c` command. A plain `git commit` would miss the hook you’re trying to test. This time the hook should run tests and print the coverage counts before Git creates the commit.
 
-The whitespace command reads the index. The test runner reads the working tree. Check for unstaged changes when interpreting a successful local run, and keep the [required CI check](/books/hands-on-coding-assistants/chapters/required-ci-checks-and-merge/) for the revision under review. Restore the previous hooks path when you finish or run `git config --local --unset core.hooksPath` if you started without a local setting.
+The whitespace command reads the index. The test runner reads the working tree. Check for unstaged changes when interpreting a successful local run, and keep the [required CI check](/books/hands-on-coding-assistants/chapters/required-ci-checks-and-merge/) for the revision under review. Run `git config --show-origin --get core.hooksPath` again. You should see the same result you saw before the exercise. [Git shares repository configuration across worktrees](https://git-scm.com/docs/git-worktree#_configuration_file), so this check matters even if you only edited one checkout.
 
 ## Where an OpenCode hook fits
 
@@ -106,5 +105,6 @@ In [MCP](/books/hands-on-coding-assistants/chapters/mcp-model-context-protocol/)
 
 ## References
 
+- Git maintainers. [git](https://git-scm.com/docs/git) and [git-worktree](https://git-scm.com/docs/git-worktree#_configuration_file). Git reference manuals.
 - Git maintainers. [githooks](https://git-scm.com/docs/githooks). Git reference manual.
 - OpenCode maintainers. [Plugins](https://opencode.ai/docs/plugins/), [Server hooks](https://opencode.ai/docs/build/plugins/server/#hooks), and [CLI commands](https://opencode.ai/docs/cli/commands/). Official OpenCode 2 documentation.
