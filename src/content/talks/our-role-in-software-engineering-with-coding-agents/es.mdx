@@ -226,19 +226,19 @@ import { benchmarkData } from "./benchmarks";
 
 <section>
   <h2>Definir qué resultado es correcto</h2>
-  <p class="label">Pruebas generadas por TestGen-LLM en Meta para Instagram</p>
+  <p class="label">TestGen-LLM en Instagram · 86 clases de prueba</p>
   <div class="columns">
     <div class="pair">
       <strong>75%</strong>
-      <p>compilaron</p>
+      <p>con una prueba nueva que compiló</p>
     </div>
     <div class="pair">
       <strong>57%</strong>
-      <p>pasaron de forma fiable</p>
+      <p>con una que pasó de forma fiable</p>
     </div>
     <div class="pair">
       <strong>25%</strong>
-      <p>ampliaron la cobertura</p>
+      <p>con una que aumentó la cobertura de líneas</p>
     </div>
   </div>
   <p><strong>Una prueba puede pasar aunque el fallo siga ahí.</strong> Si el código y la aserción parten de la misma interpretación errónea, las pruebas pasan aunque el requisito siga sin cumplirse.</p>
@@ -251,7 +251,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Imagina que el servicio deja la solicitud en curso tras el fallo. Si la prueba generada espera ese mismo estado, pasa. ¿De dónde debería salir el resultado esperado?</p>
     <p>Evidencia</p>
     <p>Usa la regla acordada con el equipo de producto como oráculo de la prueba. Tras procesar el aviso, el servicio debe marcar la solicitud como «fallida» [R15, R43].</p>
-    <p>En Reels y Stories de Instagram, el 75 % de las pruebas generadas compiló, el 57 % pasó de forma consistente y el 25 % aumentó la cobertura. Los tres porcentajes se calculan sobre las pruebas generadas [R16].</p>
+    <p>Cuenta cada clase una vez por etapa. De las 86 clases de prueba de Reels y Stories, el 25 % recibió al menos una prueba nueva que compiló, pasó de forma fiable y cubrió más líneas. Aunque una clase tenga cinco pruebas así, cuenta una sola vez [R16, sección 3.3].</p>
     <p>Comprueba que la prueba falla antes de la corrección y pasa después. Verifica también los casos cercanos [R15, R43].</p>
     <p>Refs: R15, R16, R43.</p>
   </aside>

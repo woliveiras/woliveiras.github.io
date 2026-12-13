@@ -227,19 +227,19 @@ import { benchmarkData } from "./benchmarks";
 
 <section>
   <h2>Definir o que é certo</h2>
-  <p class="label">Testes gerados pelo TestGen-LLM (Meta, Instagram)</p>
+  <p class="label">TestGen-LLM no Instagram · 86 classes de teste</p>
   <div class="columns">
     <div class="pair">
       <strong>75%</strong>
-      <p>compilaram</p>
+      <p>com um novo teste que compilou</p>
     </div>
     <div class="pair">
       <strong>57%</strong>
-      <p>passaram de forma confiável</p>
+      <p>com um que passou de forma consistente</p>
     </div>
     <div class="pair">
       <strong>25%</strong>
-      <p>ampliaram cobertura</p>
+      <p>com um que aumentou a cobertura de linhas</p>
     </div>
   </div>
   <p><strong>Teste verde não é prova.</strong> Se o código e a asserção nascem da mesma interpretação errada, a suíte passa e o requisito continua falhando.</p>
@@ -252,7 +252,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Imagine que o serviço deixa o pedido em andamento depois da falha. Se o teste gerado espera esse mesmo status, a suíte passa. De onde deveria vir o resultado esperado?</p>
     <p>Evidência:</p>
     <p>Use a regra combinada com o time de produto como oráculo do teste. Depois de processar o aviso de falha, o serviço deve marcar o pedido como “falhou” [R15, R43].</p>
-    <p>No Reels e no Stories do Instagram, 75% dos testes gerados compilaram, 57% passaram de forma consistente e 25% aumentaram a cobertura. A base de cada percentual é o conjunto de testes gerados [R16].</p>
+    <p>Conte cada classe uma vez por etapa. Das 86 classes de teste do Reels e do Stories, 25% receberam pelo menos um teste que compilou, passou de forma consistente e cobriu mais linhas. Se uma classe ganhou cinco testes assim, ela conta uma vez [R16, seção 3.3].</p>
     <p>Sinal de que está bom: o teste foi visto falhando antes da correção e passando depois; casos vizinhos continuam funcionando [R15, R43].</p>
     <p>Refs: R15, R16, R43.</p>
   </aside>
