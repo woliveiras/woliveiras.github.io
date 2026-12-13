@@ -9,7 +9,7 @@ tags: ["ai-agents", "ai-engineering", "engineering-practices", "automation", "so
 
 Triaging Sentry issues is a deceptively hard problem. When you open the dashboard and see around 400 unresolved events spread across a dozen issues, the instinct is to start with the one that looks scariest. But "looks scariest" is not a strategy. It's a feeling, and feelings don't scale.
 
-I used **Sentry MCP** (Model Context Protocol) to investigate four issues and decide which one to fix first. I projected a drop from roughly 400 events a day to 20–40 across the dashboard, about 90–95%. Here’s how I ranked the issues and what I planned to check after deployment.
+I used **Sentry MCP** (Model Context Protocol) to investigate four issues and decide which one to fix first. Together they accounted for 358 events in 24 hours. I projected that the fixes would bring those four issues down to 15–35 events a day. Here’s how I ranked them and what I planned to check after deployment.
 
 I'll share in this post my personal experience on a real case. The specific numbers and details are anonymized, but the process and framework are exactly what I used. You can apply the same approach to your Sentry data today.
 
