@@ -2,6 +2,7 @@
 title: "The Agentic Prompt: A Blueprint for Crafting High-Performance LLM Instructions"
 description: "Learn how to create precise, structured prompts for AI agents using the CO-STAR framework, enhancing reliability and performance in LLM applications."
 pubDate: "Sat Aug 09 12:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "ollama"]
 ---
@@ -12,7 +13,7 @@ The principle of "garbage in, garbage out" has never been more critical. The wor
 
 The difference between a toy agent and an industrial-grade one lies in its ability to produce predictable, structured, and reproducible results. After all, we need to be able to reproduce the result of running an AI Agent when a bug appears in production. This isn't achieved with clever prompt "hacks," but with solid engineering principles.
 
-This article provides a blueprint for structuring prompts for AI agents based on my studies in this area and the practices I'm seeing working well in production today. We will build upon the well-regarded **CO-STAR framework**, enhancing it with architectural insights to maximize performance. Our entire stack will be open-source and run locally: Python, LangChain, Ollama, and `llama3:latest` model.
+I’ll show you how I adapt CO-STAR to write instructions for an agent, using a commit message and a summary for a product manager. We’ll run the examples locally with Python, LangChain, Ollama and `llama3:latest`.
 ## From Conversation Chatbots to Work Instructions for an AI Agent
 A prompt for a chatbot aims to elicit an interesting or helpful response, while a prompt for an agent is a set of specifications for a task. This distinction is not merely semantic; it represents a fundamental shift in purpose and required precision. Let's break it down.
 ### The Chatbot Prompt: A Conversation Starter
@@ -43,14 +44,14 @@ This shift in mindset is fundamental. With agents, we are not chatting with a mo
 
 1. **Precision**: The agent must understand the exact goal without ambiguity. There is no room for misinterpretation when an agent is tasked with summarizing a financial report or generating production-ready code.
 
-1. **Reproducibility**: Given the same inputs, the agent should produce a consistent output. While LLMs have inherent stochasticity, a well-structured prompt dramatically reduces undesirable variance.
+1. **Reproducibility**: Given the same inputs, the agent should produce a consistent output. Run the same input several times and check how often the response satisfies your requirements.
 
 1. **Structured Output**: Agents don't just display text; they often pass their output to other software components. A reliable agent must deliver data in a parsable format, like JSON or Markdown, every single time.
 
 ## The Blueprint: The CO-STAR Framework
 
-The CO-STAR framework is an excellent mnemonic for the essential components of a high-quality prompt. It was created by [Sheila Teo](https://www.linkedin.com/in/sheila-teo), who used it to win Singapore's GPT-4 prompt engineering competition in 2023. The framework serves as a practical strategy that simplifies and consolidates more extensive research on effective prompting.
-There is an excellent article about CO-STAR in the publication Towards Data Science to understand it deeper, *[How I Won Singapore’s GPT-4 Prompt Engineering Competitio](https://towardsdatascience.com/how-i-won-singapores-gpt-4-prompt-engineering-competition-34c195a93d41/)*, but I'll try to summarize it here:
+[Sheila Teo used CO-STAR](https://file.go.gov.sg/aibots-intro-20250515.pdf#page=81) in Singapore’s prompt engineering competition. Her [account of the competition](https://towardsdatascience.com/how-i-won-singapores-gpt-4-prompt-engineering-competition-34c195a93d41/) is a good starting point. Here’s how the six parts apply to an agent.
+
 - **C - Context**: This is the universe of the task. It's all the background information, data, and constraints the LLM needs to understand the scenario. For an agent, this might include [user data](/posts/how-connect-an-ai-agent-to-sql-database/), system state, or documents retrieved via [RAG](/posts/understanding-rag-llm/).
 
 - **O - Objective**: This is the core directive. It should be a single, clear instruction defining the agent's primary goal. What is the one thing you want the agent to *do*?
@@ -65,15 +66,11 @@ There is an excellent article about CO-STAR in the publication Towards Data Scie
 
 The part of the Response Format is also very important when we're working with a [multiple-agents architecture](/posts/beyond-solo-agents-the-power-of-collaborative-ai-teams-using-crewai/), where an AI Agent depends on the other AI Agent's output to work correctly.
 
-## The Secret Sauce: Optimal Component Ordering
+## Where to put the instructions
 
-LLMs are sophisticated next-token predictors. It's all only mathematics, bro.
+I put the context, audience, style and tone first, then close with the objective and response format. That way, when I review the prompt, I can see what the next step in the application expects to receive.
 
-The order in which you present information significantly influences their reasoning path. Placing the final instruction at the end, after the model has processed all the preparatory information, is the most effective strategy.
-
-**The Golden Rule**: Load the model with all necessary background knowledge first, then deliver the final command.
-This leads to our optimized blueprint structure:
-```
+```text
 ### BLUEPRINT OVERVIEW ###
 
 # 1. SETUP: Provide all background information first.
@@ -93,17 +90,17 @@ This leads to our optimized blueprint structure:
 [RESPONSE FORMAT]
 ```
 
-By structuring prompts this way, we guide the LLM to "get in character" and absorb the scenario *before* it knows what the final task is, leading to a much more focused and accurate result.
-## Practical Implementation: From Bad Prompts to Blueprint
+## Comparing two prompts
 
-Let's prove this with code.
-**Scenario**: Our AI Agent's job is to read a technical git commit message and generate a summary for a non-technical Product Manager.
-First, let's set up our Python environment to run the examples.
+We’ll use the same commit message in both runs. The second prompt changes several things at once, including the audience and the output format. To test order alone, keep all six sections identical and move the objective to the beginning in one version.
+
+Install `langchain-core` and `langchain-ollama` and run the three Python blocks in the same file.
+
 ```python
 # agent.py
 import os
 
-from langchain_community.chat_models import ChatOllama
+from langchain_ollama import ChatOllama
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -158,7 +155,7 @@ run_agent_prompt(bad_prompt_template, technical_log)
 
 The output will likely be a technically-focused paraphrase, missing the strategic importance and failing to adopt the correct tone for a manager.
 
-```
+```text
 --- AGENT RESPONSE ---
 
 Here's a summary of the update log that you can share with your manager:
@@ -205,9 +202,9 @@ run_agent_prompt(blueprint_prompt_template, technical_log)
 
 **Blueprint Response:**
 
-The difference is night and day.
+Here’s the response to the second prompt.
 
-```
+```text
 --- AGENT RESPONSE ---
 
 Here is the response:
@@ -227,26 +224,29 @@ We have updated our user endpoint to use a new authentication middleware, provid
 None.
 ```
 
-This output is perfect. It's accurate, tailored to the audience, uses the right tone, and most importantly for our agentic system, it's in a predictable, parsable Markdown format.
+The three headings are there. But look at the claim about reducing technical debt. The log describes removing a dependency. It doesn’t tell us how much maintenance work the team saved. The prompt even asks the model to reassure the manager that the change is positive.
 
-## Conclusion: Build Reliable Agents, Not Gambling Machines
+## What to check before using the summary
 
-Prompt engineering for AI agents is not the art of finding magic words. It is a software engineering discipline focused on specification, clarity, and structure. By abandoning vague, conversational requests and adopting a robust blueprint like the enhanced CO-STAR framework, you fundamentally change what you are building. You move from a system that might give you what you want to an engineered component that reliably executes its task.
-
-Adopt this blueprint. Adapt it. Make it the foundation of every agent you build. You will see an immediate increase in the reliability and performance of your AI systems.
+Try replacing that instruction with “Separate observed changes from expected benefits.” Check each claim against the log. If another program consumes the response, validate the headings and fields before passing it on.
 
 ## Apply This Knowledge
 
 Now that you know how to write effective prompts, use them in practice:
 
-**Practical Tutorials (all use this prompting strategy):**
+**Tutorials where you can try this approach:**
 
 - [How to Connect an AI Agent to the Internet](/posts/how-connect-local-ai-agent-to-the-internet/)
 - [How to Connect an AI Agent to SQL Database](/posts/how-connect-an-ai-agent-to-sql-database/)
-- [Building an AI Agent for PDF Q&A](/posts/building-an-ai-agent-for-pdf-qa/)
+- [Building an AI Agent for PDF Q&A](/posts/building-ai-agent-pdf-question-answering-langchain-ollama/)
 - [Beyond Solo Agents: The Power of Collaborative AI Teams Using CrewAI](/posts/beyond-solo-agents-the-power-of-collaborative-ai-teams-using-crewai/)
 
 **Understand the Foundations:**
 
 - [Deconstructing AI Agents: A Practical Guide for Understanding it](/posts/deconstructing-ai-agents-a-practical-guide-for-understanding-it/)
 - [Understanding the ReAct Framework for AI Agents](/posts/understanding-the-react-framework-for-ai-agents/)
+
+## References
+
+- AIBots. [Co-create and share customised GenAI chatbots with a knowledge base in 5 mins.](https://file.go.gov.sg/aibots-intro-20250515.pdf#page=81) Presentation, slide 81.
+- Sheila Teo. [How I Won Singapore’s GPT-4 Prompt Engineering Competition](https://towardsdatascience.com/how-i-won-singapores-gpt-4-prompt-engineering-competition-34c195a93d41/). Towards Data Science, author’s account.
