@@ -2,6 +2,7 @@
 title: "Run your own Copilot-Style AI in VS Code: A guide to use local LLMs to coding"
 description: "Learn how to set up a Copilot-style AI assistant in Visual Studio Code using local LLMs. This guide covers the necessary tools, configurations, and tips for effective coding assistance."
 pubDate: "Jun 15 2025"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "coding", "machine-learning", "vscode", "copilot"]
 ---
@@ -38,9 +39,7 @@ This extension will provide you with the options of using:
 - Chat Mode
 - Agent Mode
 
-Sadly, we can run Continue only in VS Code or JetBrains IDEs.
-
-Here, I'll show you Continue running on VS Code.
+I’ll use the Continue extension for VS Code in this walkthrough.
 
 To install it, just go to the **Extensions** tab in VS Code and search for **Continue**. The official extension is the continue.dev one.
 
@@ -54,16 +53,14 @@ If you use a cloud option of the Coding Agents, you're using the computation pow
 
 The requirements to run it well on our computer will depend on the model we want to use.
 
-To run the LLMs locally **effectively**, you need to ensure your system meets the following requirements:
+Here’s a starting point for choosing a model.
 
 - **Operating System:** Windows, macOS, or Linux.
 - **Hardware:** A CPU with reasonable processing power.
-- **RAM:** Sufficient memory (at least 8GB, 16GB recommended).
+- **RAM:** Start with 8 GB as a rough guide. With 16 GB, you have more room for the model, your editor and the project.
 - **Storage:** Adequate disk space to download and store LLM models.
 
-It's the same thing we learn in the use of [LM Studio to use LLM chats free on our machines](/posts/how-to-use-llm-for-free-lm-studio-guide/).
-
-But remember, you can find the small models if you don't meet these requirements.
+If you have less memory available, try a smaller model, as in the [LM Studio guide](/posts/how-to-use-llm-for-free-lm-studio-guide/).
 
 ## How to install new models
 

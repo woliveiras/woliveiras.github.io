@@ -1,7 +1,8 @@
 ---
 title: "How to Use a LLM for Free: LM Studio Guide"
-description: "Learn how to leverage LM Studio for free local LLM use, ensuring privacy and customization."
+description: "Choose a model that fits your machine and use LM Studio to chat with it locally."
 pubDate: "Jun 09 2025"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai", "machine-learning"]
 ---
@@ -27,18 +28,16 @@ What LM Studio can do for us:
 
 If you read the latest blog post about [Retrieval-Augmented Generation (RAG)](/posts/understanding-rag-llm/), you might be thinking about how to use it with LM Studio.
 
-This is the official information we have about RAG in LM Studio:
+[LM Studio can process documents offline](https://lmstudio.ai/docs/app/offline) once you have the model on your machine. You’ll still need a connection to download it.
 
-> When you drag and drop a document into LM Studio to chat with it or perform RAG, that document stays on your machine. All document processing is done locally, and nothing you upload into LM Studio leaves the application.
-
-To run LM Studio effectively, you need to ensure your system meets the following requirements:
+Here’s a starting point for choosing a model.
 
 - **Operating System:** Windows, macOS, or Linux.
 - **Hardware:** A CPU with reasonable processing power.
-- **RAM:** Sufficient memory (at least 8GB, 16GB recommended).
+- **RAM:** I’d start with 8 GB and prefer 16 GB for more room. A smaller model may fit in less memory. The model file, context length and other programs all matter.
 - **Storage:** Adequate disk space to download and store LLM models.
 
-## How to use LLM Studio
+## How to use LM Studio
 
 First of all, we need to install LM Studio to start using it. To be smarter, instead of explaining to you how to install it and this guide being outdated soon, just go to the official website and download the latest version: [lmstudio.ai](https://lmstudio.ai).
 
@@ -48,13 +47,9 @@ To select a good model, we can find the option that fits best with our hardware.
 
 If you have never downloaded or used a model before, there are some important things you need to know to download the best option for your case. Let's understand these things with an example. Imagine you selected the **Google/Gemma-3-4B** model.
 
-The "Google" before the slash symbol is the provider of this model. The "Gemma" is the name of the model, and Gemma is the free version of Gemini, the famous Google model. The number after the name of the model is the version of this model; in this case is 3. And the number with a B is the number of parameters in the model.
+Google is the publisher. [Gemma 3](https://ai.google.dev/gemma/docs/core/model_card_3) is the model family, and `4B` means roughly four billion parameters. You can also find other sizes, including 1B, 12B and 27B.
 
-To be clear:
-
-Higher numbers generally mean a more powerful (and larger) model, but also require more resources to run. A 7B model will be smaller and faster than a 34B model if you don't have powerful hardware. So, Gemma-3-4b: This indicates the size of the Gemma model (4 billion parameters – a good balance between performance and resource usage).
-
-For example, the version 3 of Gemma, has these options available: Gemma-3-1B, Gemma-3-4B, Gemma-3-12B, and Gemma-3-27B.
+If the 4B model is too slow on your machine, try a smaller one with the same prompt. Check the answer as well as the time it took.
 
 ## To help our decision-making
 
@@ -86,10 +81,12 @@ Example:
 
 ## Conclusion
 
-LM Studio offers a powerful and free solution for utilizing LLMs locally. By understanding its requirements and capabilities, you can leverage its features for various applications, ensuring privacy, cost-effectiveness, and customization.
+Once you’ve found a model that fits, try it with a document you know well. Ask a question you can check against the text.
 
 I hope this guide helps you to understand how to use it and how to choose the best model for your needs.
 
 ## References
 
 - [LM Studio Official Website](https://lmstudio.ai/)
+- Google. [Gemma 3 model card](https://ai.google.dev/gemma/docs/core/model_card_3). Gemma Docs.
+- LM Studio. [Offline Operation](https://lmstudio.ai/docs/app/offline). App documentation.
