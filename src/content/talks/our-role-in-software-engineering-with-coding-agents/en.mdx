@@ -217,7 +217,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidence</p>
     <p>SWE-RPG evaluates the requirement and plan as well as the patch, separating misunderstandings from implementation failures [R60].</p>
     <p>Link each requirement to the passage that supports it [R03].</p>
-    <p>User simulations have limited fidelity at the individual level [R02].</p>
+    <p>In one case study, researchers tried to simulate one person using years of messages [R02]. For our export, ask the people who use it what they expect when a request expires.</p>
     <p>A long specification earns its length when it resolves meaningful uncertainty [R07, R08].</p>
     <p>Each requirement points to its source, and questions reach product before the plan is drawn up, well before PR review [R03].</p>
     <p>Refs: R02, R03, R07, R08, R60.</p>
@@ -248,10 +248,10 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Sources: <TalkReferencesLink sourceId="r16">Alshahwan et al., Meta (2024), Automated Unit Test Improvement using Large Language Models at Meta</TalkReferencesLink> · <TalkReferencesLink sourceId="r43">Mündler et al. (2024), SWT-Bench</TalkReferencesLink></p>
   <aside class="notes">
-    <p>A test oracle is an independent source for the expected result. When the assertion and the code share a misunderstanding, a green suite can hide an unmet requirement.</p>
+    <p>Suppose the handler leaves the request in progress after a failure. If the generated test expects that same status, the suite goes green. Where should the expected status come from?</p>
     <p>Evidence</p>
-    <p>A test oracle independently establishes the correct result [R15, R43].</p>
-    <p>For the Instagram subset, 75% of generated tests compiled, 57% passed reliably and 25% increased coverage. The figures describe distinct stages and populations [R16].</p>
+    <p>Use the rule agreed with product as the test oracle. Once the service processes the failure notice, the request must say “failed” [R15, R43].</p>
+    <p>On Instagram Reels and Stories, 75% of generated tests built, 57% passed reliably and 25% increased coverage. Each percentage refers to the generated tests [R16].</p>
     <p>See the test fail before the fix and pass afterwards. Check that neighboring cases still work [R15, R43].</p>
     <p>Refs: R15, R16, R43.</p>
   </aside>
@@ -306,7 +306,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidence</p>
     <p>AI-assisted PRs from contributors who had not previously owned the code showed few explicit signs of review [R18].</p>
     <p>RCACopilot reached up to 0.766 accuracy in classifying the cause category of Microsoft incidents [R31].</p>
-    <p>The on-call engineer confirms impact, authorizes mitigation and uses the SLI to check recovery [R49].</p>
+    <p>For the export service, check recovery by counting requests still stuck after the update deadline. Pick an alert threshold based on the service objective [R49].</p>
     <p>Treat tool output as data. In the Nx package incident, malware instructed AI CLIs to look for secrets [E28].</p>
     <p>A good sign: the review queue stays manageable as generation increases [R18, R28]. The service indicator confirms recovery [R49].</p>
     <p>Refs: R17, R18, R28, R31, R49, E28.</p>
@@ -423,8 +423,8 @@ import { benchmarkData } from "./benchmarks";
   <p class="source">Sources: <TalkReferencesLink sourceId="r61">Playwright, Test Agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r36">GitHub Docs, Risks and mitigations for GitHub Copilot cloud agent</TalkReferencesLink></p>
   <aside class="notes">
     <p>If the test-repair agent can redefine success, a regression can go undetected.</p>
-    <p>A test-repair agent can mark a test as skipped [R61]. When it proposes a change to CI, branch protection or the test that blocked its work, review that proposal in proportion to its influence [R36, R39].</p>
-    <p>A good sign: an agent cannot loosen the criteria used to evaluate it.</p>
+    <p>Playwright’s healer can skip a test if it thinks the feature is broken [R61]. Ask who can approve that change. Make the check mandatory on the target branch and review changes to the workflow itself [R36, R39].</p>
+    <p>Try a PR that breaks the export test. Check that the failure actually blocks the merge [R39].</p>
     <p>Refs: R36, R39, R61.</p>
   </aside>
 </section>
@@ -526,7 +526,7 @@ import { benchmarkData } from "./benchmarks";
     </div>
     <div>
       <dt>Build the system</dt>
-      <dd>What the first four areas produce now applies to every agent on every task.</dd>
+      <dd>The next agent runs the same check when it changes the export service.</dd>
     </div>
   </dl>
   <p class="source">Source: <TalkReferencesLink sourceId="v01">Lauren Tan, AI Engineer (2026), All Code Is Slop (Except Mine)</TalkReferencesLink></p>

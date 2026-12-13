@@ -218,7 +218,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidência:</p>
     <p>- o SWE-RPG avalia requisito e plano além do patch, para separar falha de entendimento de falha de implementação [R60];</p>
     <p>- ligar cada requisito ao trecho que o sustenta [R03];</p>
-    <p>- simulações de usuários têm fidelidade individual limitada [R02];</p>
+    <p>Um estudo de caso tentou simular uma pessoa a partir de anos de mensagens [R02]. No exemplo do relatório, pergunte a quem usa a exportação o que espera ver quando o pedido expira.</p>
     <p>- uma especificação longa só se justifica quando resolve uma incerteza relevante [R07, R08].</p>
     <p>Sinal de que está bom: cada requisito aponta para a fonte; as perguntas para produto chegam antes do plano, e não no PR [R03].</p>
     <p>Refs: R02, R03, R07, R08, R60.</p>
@@ -249,10 +249,10 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Fontes: <TalkReferencesLink sourceId="r16">Alshahwan et al., Meta (2024), Automated Unit Test Improvement using Large Language Models at Meta</TalkReferencesLink> · <TalkReferencesLink sourceId="r43">Mündler et al. (2024), SWT-Bench</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Mensagem: o oráculo de teste é a fonte independente que diz qual resultado é correto; se o código e a asserção vêm da mesma interpretação errada, a suíte fica verde e o requisito continua falhando.</p>
+    <p>Imagine que o serviço deixa o pedido em andamento depois da falha. Se o teste gerado espera esse mesmo status, a suíte passa. De onde deveria vir o resultado esperado?</p>
     <p>Evidência:</p>
-    <p>- o oráculo de teste é a fonte independente que diz qual resultado é correto [R15, R43];</p>
-    <p>- dos testes gerados no recorte do Instagram, 75% compilaram, 57% passaram de modo confiável e 25% ampliaram cobertura; são etapas e populações distintas [R16].</p>
+    <p>Use a regra combinada com o time de produto como oráculo do teste. Depois de processar o aviso de falha, o serviço deve marcar o pedido como “falhou” [R15, R43].</p>
+    <p>No Reels e no Stories do Instagram, 75% dos testes gerados compilaram, 57% passaram de forma consistente e 25% aumentaram a cobertura. A base de cada percentual é o conjunto de testes gerados [R16].</p>
     <p>Sinal de que está bom: o teste foi visto falhando antes da correção e passando depois; casos vizinhos continuam funcionando [R15, R43].</p>
     <p>Refs: R15, R16, R43.</p>
   </aside>
@@ -307,7 +307,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidência:</p>
     <p>- PRs com coautoria de IA de quem não tinha propriedade anterior do código receberam poucos sinais explícitos de revisão [R18];</p>
     <p>- RCACopilot: até 0,766 de acurácia ao classificar a categoria da causa em incidentes da Microsoft [R31];</p>
-    <p>- o plantonista confirma impacto, autoriza mitigação e verifica recuperação pelo SLI [R49];</p>
+    <p>Para conferir a recuperação, conte os pedidos que continuam travados depois do prazo de atualização. Use o objetivo de serviço para definir quando alertar o plantão [R49].</p>
     <p>- conteúdo que chega por ferramenta é dado, não instrução; o caso do pacote Nx mostra um malware mandando CLIs de IA procurarem segredos [E28].</p>
     <p>Sinal de que está bom: a fila de revisão não cresce junto com a geração [R18, R28]; a recuperação é confirmada pelo indicador do serviço [R49].</p>
     <p>Refs: R17, R18, R28, R31, R49, E28.</p>
@@ -424,8 +424,8 @@ import { benchmarkData } from "./benchmarks";
   <p class="source">Fontes: <TalkReferencesLink sourceId="r61">Playwright, Test Agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r36">GitHub Docs, Risks and mitigations for GitHub Copilot cloud agent</TalkReferencesLink></p>
   <aside class="notes">
     <p>Mensagem: se o reparador de testes puder redefinir o que conta como sucesso, perde-se o sinal de regressão.</p>
-    <p>Evidência: um agente de reparo de testes pode marcar um teste como pulado [R61]; propostas do agente para mudar CI, proteção de branch ou o teste que bloqueou a mudança precisam de revisão proporcional à influência [R36, R39].</p>
-    <p>Sinal de que está bom: nenhum agente pode afrouxar o critério que o avalia.</p>
+    <p>O agente de reparo do Playwright pode pular um teste se concluir que a funcionalidade está quebrada [R61]. Quem pode aprovar essa mudança? Torne a verificação obrigatória na branch de destino e revise também as alterações no workflow [R36, R39].</p>
+    <p>Abra um PR de teste que faça a verificação da exportação falhar. Confira se a falha realmente bloqueia o merge [R39].</p>
     <p>Refs: R36, R39, R61.</p>
   </aside>
 </section>
@@ -527,7 +527,7 @@ import { benchmarkData } from "./benchmarks";
     </div>
     <div>
       <dt>Construir o sistema</dt>
-      <dd>O que os outros quatro pontos produzem passa a valer para todo agente, em toda tarefa.</dd>
+      <dd>O próximo agente roda a mesma verificação quando altera o serviço de exportação.</dd>
     </div>
   </dl>
   <p class="source">Fonte: <TalkReferencesLink sourceId="v01">Lauren Tan, AI Engineer (2026), All Code Is Slop (Except Mine)</TalkReferencesLink></p>

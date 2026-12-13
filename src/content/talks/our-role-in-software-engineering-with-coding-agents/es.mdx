@@ -217,7 +217,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidencia</p>
     <p>SWE-RPG evalúa el requisito, el plan y el parche para distinguir los fallos de comprensión de los de implementación [R60].</p>
     <p>Vincula cada requisito con el pasaje que lo respalda [R03].</p>
-    <p>Las simulaciones reproducen con fidelidad limitada a cada usuario individual [R02].</p>
+    <p>Un estudio de caso intentó simular a una persona a partir de años de mensajes [R02]. En nuestro ejemplo, pregunta a quienes exportan informes qué esperan ver cuando caduca la solicitud.</p>
     <p>Una especificación larga se justifica cuando despeja una duda relevante [R07, R08].</p>
     <p>Cada requisito remite a su fuente. Las preguntas llegan a producto antes del plan, mucho antes de revisar el PR [R03].</p>
     <p>Refs: R02, R03, R07, R08, R60.</p>
@@ -248,10 +248,10 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Fuentes: <TalkReferencesLink sourceId="r16">Alshahwan et al., Meta (2024), Automated Unit Test Improvement using Large Language Models at Meta</TalkReferencesLink> · <TalkReferencesLink sourceId="r43">Mündler et al. (2024), SWT-Bench</TalkReferencesLink></p>
   <aside class="notes">
-    <p>El oráculo de prueba es una fuente independiente que indica el resultado correcto. Si el código y la aserción comparten un malentendido, las pruebas pueden pasar aunque el requisito siga sin cumplirse.</p>
+    <p>Imagina que el servicio deja la solicitud en curso tras el fallo. Si la prueba generada espera ese mismo estado, pasa. ¿De dónde debería salir el resultado esperado?</p>
     <p>Evidencia</p>
-    <p>Un oráculo de prueba establece de forma independiente cuál es el resultado correcto [R15, R43].</p>
-    <p>En la muestra de Instagram, el 75 % de las pruebas generadas compiló, el 57 % pasó de forma fiable y el 25 % amplió la cobertura. Las cifras corresponden a etapas y poblaciones distintas [R16].</p>
+    <p>Usa la regla acordada con el equipo de producto como oráculo de la prueba. Tras procesar el aviso, el servicio debe marcar la solicitud como «fallida» [R15, R43].</p>
+    <p>En Reels y Stories de Instagram, el 75 % de las pruebas generadas compiló, el 57 % pasó de forma consistente y el 25 % aumentó la cobertura. Los tres porcentajes se calculan sobre las pruebas generadas [R16].</p>
     <p>Comprueba que la prueba falla antes de la corrección y pasa después. Verifica también los casos cercanos [R15, R43].</p>
     <p>Refs: R15, R16, R43.</p>
   </aside>
@@ -306,7 +306,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidencia</p>
     <p>Los PR con coautoría de IA enviados por personas que no habían sido responsables de ese código mostraron pocas señales explícitas de revisión [R18].</p>
     <p>RCACopilot alcanzó una exactitud de hasta 0,766 al clasificar la categoría de la causa en incidentes de Microsoft [R31].</p>
-    <p>Quien está de guardia confirma el impacto, autoriza la mitigación y verifica la recuperación con el SLI [R49].</p>
+    <p>Para comprobar la recuperación, cuenta las solicitudes que siguen bloqueadas pasado el plazo de actualización. Usa el objetivo del servicio para decidir cuándo avisar a la persona de guardia [R49].</p>
     <p>Trata el contenido de las herramientas como datos. En el incidente del paquete Nx, un programa malicioso daba instrucciones a las CLI de IA para buscar secretos [E28].</p>
     <p>Una buena señal: la cola de revisión se mantiene estable al aumentar la generación [R18, R28]. El indicador del servicio confirma la recuperación [R49].</p>
     <p>Refs: R17, R18, R28, R31, R49, E28.</p>
@@ -423,8 +423,8 @@ import { benchmarkData } from "./benchmarks";
   <p class="source">Fuentes: <TalkReferencesLink sourceId="r61">Playwright, Test Agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r36">GitHub Docs, Risks and mitigations for GitHub Copilot cloud agent</TalkReferencesLink></p>
   <aside class="notes">
     <p>Si el agente que repara las pruebas puede redefinir el éxito, una regresión puede pasar inadvertida.</p>
-    <p>Un agente que repara pruebas puede marcar una prueba para que se omita [R61]. Si propone cambiar la integración continua, la protección de una rama o la prueba que bloqueó su cambio, la revisión debe tener en cuenta el alcance de esa decisión [R36, R39].</p>
-    <p>Una buena señal: ningún agente puede rebajar los criterios con los que se lo evalúa.</p>
+    <p>El agente de reparación de Playwright puede omitir una prueba si considera que la funcionalidad falla [R61]. ¿Quién puede aprobar ese cambio? Exige la comprobación en la rama de destino y revisa también los cambios en el flujo de CI [R36, R39].</p>
+    <p>Abre un PR de prueba que haga fallar la comprobación de la exportación. Verifica que el fallo realmente impide la fusión [R39].</p>
     <p>Refs: R36, R39, R61.</p>
   </aside>
 </section>
@@ -526,7 +526,7 @@ import { benchmarkData } from "./benchmarks";
     </div>
     <div>
       <dt>Construir el sistema</dt>
-      <dd>Lo que producen las otras cuatro áreas se aplica a cada agente en cada tarea.</dd>
+      <dd>El siguiente agente ejecuta la misma comprobación cuando modifica el servicio de exportación.</dd>
     </div>
   </dl>
   <p class="source">Fuente: <TalkReferencesLink sourceId="v01">Lauren Tan, AI Engineer (2026), All Code Is Slop (Except Mine)</TalkReferencesLink></p>
