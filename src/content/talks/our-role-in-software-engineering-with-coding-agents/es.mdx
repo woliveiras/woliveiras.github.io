@@ -374,7 +374,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidencia</p>
     <p>Spotify describe fallos tanto por exceso de contexto como por una selección demasiado estrecha de archivos [R20, R22].</p>
     <p>En el caso de Grok Bot, un comentario de revisión repetido lleva a cambiar la API para dificultar el error o a crear una comprobación que lo detecta y explica cómo corregirlo. Dos ejemplos: prohibir useEffect en el código de producto y separar el proceso principal de Electron de la interfaz en carpetas con reglas de lint que impiden importaciones entre ellas [V01, 5:00–9:40].</p>
-    <p>El código también aporta contexto. Un arreglo improvisado que queda en el repositorio se convierte en un ejemplo para el siguiente agente [V01, 0:01–6:56].</p>
+    <p>El código también aporta contexto. Un arreglo improvisado que queda en el repositorio se convierte en un ejemplo para el siguiente agente [V01, 4:24–4:38].</p>
     <p>Una buena señal: los errores recurrentes dan lugar a reglas o pruebas del repositorio y el equipo deja de repetir instrucciones en cada prompt [R22, V01].</p>
     <p>Refs: R20, R22, V01.</p>
   </aside>
@@ -499,7 +499,7 @@ import { benchmarkData } from "./benchmarks";
     <p>pass@k mide si hay al menos un acierto en k intentos. pass^k exige acertar en los k intentos [R41].</p>
     <p>En 94 estudios, solo el 19,8 % de los registros de evaluación vinculó evidencia con una decisión de diseño concreta [R57].</p>
     <p>Mide la proporción de tareas aceptadas sobre asignadas, los minutos humanos dedicados a revisión y rescate, la cola de revisión y las métricas DORA [R27, R30].</p>
-    <p>El equipo de Grok Bot cuenta que llevó 11.000 PR a producción en un mes y revirtió cerca del 0,5 %. También comparó el arranque, la escritura y el cambio de chat al lanzar la versión. La tasa de reversión deja fuera los fallos corregidos en otro PR [V01, 13:32].</p>
+    <p>El equipo de Grok Bot cuenta que llevó 11.000 PR a producción en un mes y revirtió cerca del 0,5 %. Según Tan, el arranque, la escritura y el cambio de chat eran más rápidos que en el lanzamiento. La tasa de reversión deja fuera los fallos corregidos en otro PR [V01, 13:32–14:53].</p>
     <p>Una buena señal: aumenta el ritmo de entrega sin que crezcan la inestabilidad ni la cola de revisión [R30].</p>
     <p>Refs: R27, R30, R41, R57, V01.</p>
   </aside>
@@ -533,8 +533,8 @@ import { benchmarkData } from "./benchmarks";
   <aside class="notes">
     <p>Las cuatro primeras áreas pasan a formar parte del entorno al incorporar sus resultados: requisitos vinculados a fuentes, oráculos de prueba, límites y revisión. [Opinión]</p>
     <p>Evidencia</p>
-    <p>La «pirámide de confianza invertida» de Lauren Tan tiene una forma parecida. La mayor inversión va a decisiones que se toman una vez en el código, como el diseño de API y el análisis estático. Después vienen el lint, los tipos y las pruebas, y luego la verificación en ejecución y la formal. Las reglas escritas y las skills forman una capa menor. La revisión humana ocupa la punta más cara [V01, 0:01].</p>
-    <p>Antes de ampliar el número de agentes, Tan propone crear una regla de lint para el error recurrente, retirar los ejemplos antiguos que el siguiente agente copiaría y darle una forma de verificar el comportamiento. Replicar un ciclo que aún genera defectos multiplica el coste de corregirlos [V01, 15:11].</p>
+    <p>La «pirámide de confianza invertida» de Lauren Tan tiene una forma parecida. La mayor inversión va a decisiones que se toman una vez en el código, como el diseño de API y el análisis estático. Después vienen el lint, los tipos y las pruebas, y luego la verificación en ejecución y la formal. Las reglas escritas y las skills forman una capa menor. La revisión humana ocupa la punta más cara [V01, 2:03–2:56].</p>
+    <p>Antes de ampliar el número de agentes, Tan propone crear una regla de lint para el error recurrente, retirar los ejemplos antiguos que el siguiente agente copiaría y darle una forma de verificar el comportamiento. Replicar un ciclo que aún genera defectos multiplica el coste de corregirlos [V01, 15:11–15:46].</p>
     <p>Referencia: V01. El resto corresponde a la interpretación del ponente.</p>
   </aside>
 </section>

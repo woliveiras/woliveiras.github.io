@@ -375,7 +375,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidência:</p>
     <p>- o Spotify relata falhas por contexto amplo demais e por seleção estreita de arquivos [R20, R22];</p>
     <p>- caso de praticante: no Grok Bot, um comentário de revisão que se repete vira mudança de API (o erro fica difícil de escrever) ou checagem que pega o erro e diz como corrigir. Exemplos: useEffect proibido no código de produto; código do processo principal e da interface do Electron em pastas separadas, com lint impedindo imports entre elas [V01, 5:00–9:40];</p>
-    <p>- o código também é contexto: uma gambiarra deixada no repositório vira padrão para o próximo agente [V01, 0:01–6:56].</p>
+    <p>- o código também é contexto: uma gambiarra deixada no repositório vira padrão para o próximo agente [V01, 4:24–4:38].</p>
     <p>Sinal de que está bom: erro repetido vira regra ou teste no repositório, e não instrução no prompt [R22, V01].</p>
     <p>Refs: R20, R22, V01.</p>
   </aside>
@@ -500,7 +500,7 @@ import { benchmarkData } from "./benchmarks";
     <p>- pass@k (algum acerto em k tentativas) × pass^k (acerto nas k tentativas) [R41];</p>
     <p>- só 19,8% dos registros de avaliação em 94 estudos atribuíram evidência a uma decisão de projeto individual [R57];</p>
     <p>- tarefas aceitas ÷ tarefas atribuídas, minutos humanos incluindo revisão e resgate, fila de revisão e as métricas DORA [R27, R30];</p>
-    <p>- caso de praticante: o time do Grok Bot relata 11.000 PRs para produção em um mês e cerca de 0,5% revertidos, acompanhados de comparações de inicialização, digitação e troca de chats com o lançamento. Ressalva: a taxa de reversão não conta bugs corrigidos num PR seguinte [V01, 13:32].</p>
+    <p>- caso de praticante: o time do Grok Bot relata 11.000 PRs para produção em um mês e cerca de 0,5% revertidos. Segundo Tan, iniciar o aplicativo, digitar e trocar de chat ficou mais rápido desde o lançamento. Ressalva: a taxa de reversão não conta bugs corrigidos num PR seguinte [V01, 13:32–14:53].</p>
     <p>Acompanhe também o tamanho da fila de revisão. Se a entrega acelerou, confira o que aconteceu com a estabilidade do serviço [R30].</p>
     <p>Refs: R27, R30, R41, R57, V01.</p>
   </aside>
@@ -534,8 +534,8 @@ import { benchmarkData } from "./benchmarks";
   <aside class="notes">
     <p>Mensagem: os focos 1 a 4 viram parte do ambiente quando são codificados nele (requisitos ligados à fonte, oráculos, fronteiras, revisão e limites). [Opinião]</p>
     <p>Evidência:</p>
-    <p>- Lauren Tan chega a uma forma parecida com a 'pirâmide de confiança invertida': a maior parte do investimento vai para decisões tomadas uma vez no código (design de API, análise estática), depois lint, tipos e testes, depois verificação em execução e formal; texto em prosa (regras, skills) é a camada menor, e a revisão humana é a ponta mais cara [V01, 0:01];</p>
-    <p>- para a fala: a ordem dela antes de escalar para muitos agentes é regra de lint para o erro repetido, limpar os exemplos antigos que o próximo agente copiaria, dar ao agente um jeito de verificar o comportamento. Se o ciclo básico ainda produz defeito, mais cópias dele só multiplicam o custo de conserto [V01, 15:11].</p>
+    <p>- Lauren Tan chega a uma forma parecida com a 'pirâmide de confiança invertida': a maior parte do investimento vai para decisões tomadas uma vez no código (design de API, análise estática), depois lint, tipos e testes, depois verificação em execução e formal; texto em prosa (regras, skills) é a camada menor, e a revisão humana é a ponta mais cara [V01, 2:03–2:56];</p>
+    <p>- para a fala: a ordem dela antes de escalar para muitos agentes é regra de lint para o erro repetido, limpar os exemplos antigos que o próximo agente copiaria, dar ao agente um jeito de verificar o comportamento. Se o ciclo básico ainda produz defeito, mais cópias dele só multiplicam o custo de conserto [V01, 15:11–15:46].</p>
     <p>Refs: V01; o resto é posição do palestrante.</p>
   </aside>
 </section>

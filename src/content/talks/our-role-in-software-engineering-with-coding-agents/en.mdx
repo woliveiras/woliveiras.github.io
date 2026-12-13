@@ -374,7 +374,7 @@ import { benchmarkData } from "./benchmarks";
     <p>Evidence</p>
     <p>Spotify reports failures from overly broad context and overly narrow file selection [R20, R22].</p>
     <p>In the Grok Bot example, repeated review feedback leads to an API change that makes the mistake hard to write, or a check that catches it and explains the fix. Examples include banning useEffect in product code and keeping Electron’s main process and UI in separate folders with lint rules against cross-imports [V01, 5:00–9:40].</p>
-    <p>Code is context too. A workaround left in the repository becomes an example the next agent can copy [V01, 0:01–6:56].</p>
+    <p>Code is context too. A workaround left in the repository becomes an example the next agent can copy [V01, 4:24–4:38].</p>
     <p>A good sign: the team encodes recurring mistakes in repository rules or tests instead of having to repeat instructions in prompts [R22, V01].</p>
     <p>Refs: R20, R22, V01.</p>
   </aside>
@@ -499,7 +499,7 @@ import { benchmarkData } from "./benchmarks";
     <p>pass@k measures at least one success in k attempts. pass^k requires success on all k attempts [R41].</p>
     <p>Across 94 studies, only 19.8% of evaluation records attributed evidence to an individual design decision [R57].</p>
     <p>Track accepted tasks divided by assigned tasks, human minutes including review and rescue work, the review queue and DORA metrics [R27, R30].</p>
-    <p>The Grok Bot team reports shipping 11,000 PRs in a month and reverting about 0.5%. They also compared startup, typing and chat-switching performance at release. The revert rate misses bugs fixed in a subsequent PR [V01, 13:32].</p>
+    <p>The Grok Bot team reports shipping 11,000 PRs in a month and reverting about 0.5%. Tan says startup, typing and switching chats got faster compared with launch. The revert rate misses bugs fixed in a subsequent PR [V01, 13:32–14:53].</p>
     <p>A good sign: higher throughput with no increase in instability or the review queue [R30].</p>
     <p>Refs: R27, R30, R41, R57, V01.</p>
   </aside>
@@ -533,8 +533,8 @@ import { benchmarkData } from "./benchmarks";
   <aside class="notes">
     <p>The first four areas become part of the environment when their outputs are encoded in it: requirements linked to sources, test oracles, boundaries, review and limits. [Opinion]</p>
     <p>Evidence</p>
-    <p>Lauren Tan’s “inverted trust pyramid” has a similar shape. Most investment goes into decisions made once in code, such as API design and static analysis, followed by lint, types and tests, then runtime and formal verification. Written rules and skills form a smaller layer. Human review sits at the most expensive tip [V01, 0:01].</p>
-    <p>Before scaling to many agents, Tan recommends adding a lint rule for a recurring mistake, removing old examples the next agent might copy, and giving the agent a way to check behavior. Replicating a loop that still produces defects multiplies the cost of fixing them [V01, 15:11].</p>
+    <p>Lauren Tan’s “inverted trust pyramid” has a similar shape. Most investment goes into decisions made once in code, such as API design and static analysis, followed by lint, types and tests, then runtime and formal verification. Written rules and skills form a smaller layer. Human review sits at the most expensive tip [V01, 2:03–2:56].</p>
+    <p>Before scaling to many agents, Tan recommends adding a lint rule for a recurring mistake, removing old examples the next agent might copy, and giving the agent a way to check behavior. Replicating a loop that still produces defects multiplies the cost of fixing them [V01, 15:11–15:46].</p>
     <p>Reference: V01. The remaining interpretation is the speaker’s.</p>
   </aside>
 </section>
