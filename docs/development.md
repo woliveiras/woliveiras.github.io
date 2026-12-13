@@ -89,8 +89,8 @@ runs the tests before building and uploading the site.
 
 When you change a post, chapter or talk, consult the sibling Wiki before
 writing. After committing on main, use the blog-wiki skill. It reads the
-committed snapshot, so you can keep working on other drafts. The daily
-Codex run also catches commits made outside an agent session.
+committed snapshot, so you can keep working on other drafts. The next sync
+also picks up commits made outside an agent session.
 
 To install the local reminder on another clone, check `git config --get
 core.hooksPath` and `git rev-parse --git-path hooks/post-commit` first.
@@ -109,5 +109,5 @@ all changes since the last successful sync, including ones the hook missed.
 python3 ../blog-wiki/tools/sync.py status
 ```
 
-The Wiki README covers validation, recovery and local scheduling.
+The Wiki README covers validation, recovery and on-demand audits.
 The public site builds without the private checkout.

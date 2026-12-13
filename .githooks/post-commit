@@ -6,5 +6,5 @@ if ! git rev-parse --verify -q HEAD^ >/dev/null ||
 then
     marker=$(git rev-parse --git-path blog-wiki-latest) || exit 1
     git rev-parse HEAD > "$marker.$$" && mv "$marker.$$" "$marker" || exit 1
-    echo "Blog content changed. Run the blog-wiki skill or let the daily sync pick it up."
+    echo "Blog content changed. Use the blog-wiki skill to sync the Wiki."
 fi
