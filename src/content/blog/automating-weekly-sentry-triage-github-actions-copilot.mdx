@@ -2,6 +2,7 @@
 title: "Automating Weekly Sentry Triage with GitHub Actions and Copilot"
 description: "A practical architecture for selecting actionable Sentry issues every week, asking humans for approval, and handing one bounded task to GitHub Copilot."
 pubDate: "2026-08-24"
+updatedDate: "2026-12-13"
 published: true
 tags: ["ai-agents", "ai-engineering", "github-actions", "automation", "engineering-practices", "architecture"]
 ---
@@ -422,7 +423,7 @@ I did not make this design depend on one. Sentry provides read-only telemetry, a
 
 ### Hard gates come before scoring
 
-The selector only scores an issue after it passes every hard gate:
+In the production design I want every issue to pass these checks before scoring. The pilot below implements a smaller set. It checks GitHub for duplicates after ranking, so finding an existing issue ends that run without selecting a replacement.
 
 1. Status is unresolved; the substatus may be ongoing, regressed, or escalating.
 2. Environment is production.
@@ -474,7 +475,7 @@ score =
 | Component | Interpretation |
 | --- | --- |
 | Event frequency | Log-normalized recurrence so one spike does not dominate everything. |
-| Trend | Growth in the recent half of the window compared with the previous half. |
+| Trend | Change in mean events per equal-duration bucket between the older and newer parts of the window. |
 | Recency | How recently the issue was last observed. |
 | Severity | Fatal and error outrank warning, subject to product policy. |
 | Regression | Regressed or escalating issues outrank stable ongoing issues. |
@@ -736,10 +737,11 @@ export function trend(stats = []) {
   if (values.length < 2) return 0.5;
 
   const midpoint = Math.floor(values.length / 2);
-  const older = values.slice(0, midpoint).reduce((sum, value) => sum + value, 0);
-  const newer = values.slice(midpoint).reduce((sum, value) => sum + value, 0);
+  const mean = (part) => part.reduce((sum, value) => sum + value, 0) / part.length;
+  const older = mean(values.slice(0, midpoint));
+  const newer = mean(values.slice(midpoint));
 
-  if (older === 0) return newer > 0 ? 1 : 0;
+  if (older === 0) return newer > 0 ? 1 : 0.5;
   return clamp((newer - older) / older / 2 + 0.5);
 }
 
@@ -943,7 +945,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 }
 ```
 
-This version of our selector cannot identify every externally owned issue from summary fields alone. Ambiguous candidates still go through human review. We need to add project-specific rules later, once the pilot shows that a rule improves precision.
+The pilot filters status, volume, feedback, title patterns, recency and missing evidence. The Sentry query narrows the project and environment. The script assumes the project mapping is correct. It doesn’t track cooldowns or a weekly budget across runs, and summary fields alone can’t establish ownership or rule out a risky change. Keep those checks with the maintainer during the pilot. Automate them before letting the selector enforce the full policy on its own.
 
 ### Step 4: test the policy as code
 
@@ -955,7 +957,8 @@ import test from "node:test";
 import {
   exclusionReason,
   scoreIssue,
-  selectIssues
+  selectIssues,
+  trend
 } from "./weekly-triage.mjs";
 
 const selection = {
@@ -1022,6 +1025,12 @@ test("returns no candidate when every issue fails a hard gate", () => {
   );
   assert.equal(result.selected, null);
 });
+
+test("a flat trend stays neutral across odd and even windows", () => {
+  assert.equal(trend([[0, 4], [1, 4], [2, 4]]), 0.5);
+  assert.equal(trend([[0, 0], [1, 0]]), 0.5);
+  assert.equal(trend([[0, 0], [1, 4]]), 1);
+});
 ```
 
 Run it locally:
@@ -1030,7 +1039,7 @@ Run it locally:
 node --test scripts/sentry/weekly-triage.test.mjs
 ```
 
-The command should report four passing tests. Before the pilot, add fixtures from sanitized API responses for missing fields, cursor pagination, rate limits, 401, 403, 429, and 5xx responses.
+The command should report five passing tests. Before the pilot, add fixtures from sanitized API responses for missing fields, cursor pagination, rate limits, 401, 403, 429, and 5xx responses.
 
 ### Step 5: create a read-only Sentry token
 
@@ -1133,24 +1142,26 @@ jobs:
             exit 0
           fi
 
-          existing_issue=$(gh issue list \
-            --state open \
-            --search "${short_id} in:body" \
-            --json url \
-            --jq '.[0].url // empty')
+          for identifier in "$short_id" "$selected_id"; do
+            [[ -n "$identifier" ]] || continue
+            existing_issue=$(gh issue list \
+              --state open \
+              --search "${identifier} in:title,body" \
+              --json url \
+              --jq '.[0].url // empty')
 
-          existing_pr=$(gh pr list \
-            --state open \
-            --search "${short_id} in:title,body" \
-            --json url \
-            --jq '.[0].url // empty')
+            existing_pr=$(gh pr list \
+              --state open \
+              --search "${identifier} in:title,body" \
+              --json url \
+              --jq '.[0].url // empty')
 
-          if [[ -n "$existing_issue" || -n "$existing_pr" ]]; then
-            echo "Existing work found for ${short_id}; no duplicate created."
-            echo "created=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
+            if [[ -n "$existing_issue" || -n "$existing_pr" ]]; then
+              echo "Existing work found for ${short_id}; no duplicate created."
+              echo "created=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
           issue_url=$(gh issue create \
             --title "[Sentry] Review ${short_id} for Copilot remediation" \
             --body-file sentry-triage.md \
