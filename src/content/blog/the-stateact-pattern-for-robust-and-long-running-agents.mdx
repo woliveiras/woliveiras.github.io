@@ -1,7 +1,8 @@
 ---
 title: "The StateAct Pattern for Robust and Long-Running Agents"
-description: "Exploring the StateAct pattern to enhance AI agents' robustness and long-term task management. Learn how to implement this pattern using LangGraph and Ollama, ensuring agents maintain focus and clarity in complex tasks."
+description: "Track an agent's goal, plan and knowledge across tool calls with StateAct, LangGraph and Ollama. Inspect a repeated calculation in the execution log."
 pubDate: "Mon Aug 04 18:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "ollama"]
 ---
@@ -12,7 +13,7 @@ We began our journey by [deconstructing the agent's anatomy](/posts/deconstructi
 
 After a few cycles of thought and tool execution, an agent can become sidetracked by an intermediate result, lose sight of its original high-level goal, or get stuck in a loop. The problem lies in implicit memory. The agent's "state" is buried within the conversational history, a fragile context that can easily be overwhelmed.
 
-To solve this, the researchers evolved the ReAct pattern into something more robust, a pattern called **StateAct: State + Reason + Act**.
+In [StateAct](https://arxiv.org/abs/2410.02810), Nikolai Rozanov and Marek Rei explore what happens when you ask the model to track the state of the task explicitly.
 
 In this article, we'll explore it further and examine how it works with some code examples.
 
@@ -20,11 +21,11 @@ If you don't know my other posts about this topic or don't have knowledge about 
 
 1. [Level Up Your AI Agent: An Introduction to the Reflexion Framework](/posts/introduction-to-the-reflexion-framework/)
 1. [From Linear AI Agents to Strategic Planners: Exploring Tree of Thoughts (ToT) and Language Agent Tree Search (LATS)](/posts/exploring-tree-of-thoughts-tot-and-language-agent-tree-search-lats/)
-1. [Beyond Solo Agents: The Power of Collaborative AI Teams Using CrewAI](/posts/beyond-solo-agents-the-power-of-collaborative-ai-teams-using-crewai)
+1. [Beyond Solo Agents: The Power of Collaborative AI Teams Using CrewAI](/posts/beyond-solo-agents-the-power-of-collaborative-ai-teams-using-crewai/)
 
 ## What is the StateAct Pattern?
 
-StateAct is an architectural pattern, not just a prompt template. It forces the agent to explicitly articulate its internal state at every single step before it reasons or acts. By making the state an explicit, structured part of the output, we build agents that are more resilient, debuggable, and capable of handling long-duration tasks.
+In our implementation, the agent writes down the goal, the current plan and what it has learned so far. We can compare those fields with the tool results after each step.
 
 Instead of a simple `Thought` and `Action` sequence, the LLM is prompted to generate a more structured output that includes a dedicated state block.
 
@@ -33,7 +34,7 @@ A classic ReAct prompt output looks like this:
 - **Thought**: I need to find two pieces of information: NVIDIA's market cap and Canada's GDP. I will start by searching for NVIDIA's market cap.
 - **Action**: `web_search(query="NVIDIA market cap")`
 
-A **StateAct** prompt fundamentally changes the agent's task. It must first report on its status, making its internal monologue visible and trackable.
+Here’s how that same task might look with an explicit state block.
 
 Example:
 
@@ -51,22 +52,17 @@ Example:
 
 Forcing the agent to "think about its thinking" offers tremendous benefits, especially within our preferred stack of LangGraph and local models via Ollama.
 
-### Enhanced Robustness and Resilience
+### What to inspect when a task goes off track
 
-When an agent must write down its goal and what it knows at every step, it dramatically reduces the chance of "drifting" off-task. The **knowledge_summary** acts as a compressed memory, reminding the LLM of critical information without cluttering the context window with raw tool outputs. If a tool fails, the agent can look at its explicit state and reason about how to recover, rather than simply giving up.
-
-### Superior Observability and Debugging
-
-This is a game-changer for architects. When an agent fails, you don't have to sift through a long, confusing chat history. You can look at the last generated state to get an immediate snapshot of the agent's "mind."
+The `knowledge_summary` compresses earlier observations. A summary can drop a crucial fact or carry an error into the next step. Compare it with the last tool result.
 
 - Did it misunderstand the `overall_goal`?
 - Is its `knowledge_summary` incorrect?
 - Did it create a flawed `current_plan`? Debugging becomes less about guessing and more about analysis.
 
-### Perfect Synergy with LangGraph
+### Keeping the state in LangGraph
 
-While you can implement this pattern with a standard agent loop, LangGraph is the ideal framework for it. LangGraph is, by its nature, a state machine. The StateAct pattern aligns perfectly with this paradigm. We can design a graph where the central state object is precisely the structure our agent articulates at each step.
-
+Each node can read the goal and return the fields it needs to update. The graph routes the next step using the requested action.
 
 ## Code Example: Implementing StateAct with LangGraph
 
@@ -100,7 +96,7 @@ from langchain_ollama.chat_models import ChatOllama
 from langgraph.graph import StateGraph, END
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import PydanticOutputParser
-from langchain.tools import tool
+from langchain_core.tools import tool
 
 # --- Settings ---
 OLLAMA_MODEL = "llama3.1:latest"
@@ -340,11 +336,10 @@ Final Knowledge Summary: PonyVidia's market cap: $3.1 Trillion, Vinland's GDP: $
 
 ## Conclusion
 
-The StateAct pattern is more than a clever prompt; it's a design philosophy. It trades a small amount of token overhead for a massive gain in robustness, observability, and control, especially for tasks that require multiple steps and complex reasoning.
+Look at the calculator calls in the log. The agent already has the difference between the two numbers and still asks the calculator to repeat the operation. The state gives us a place to investigate that decision.
 
-By explicitly forcing our agents to track their state, we move from creating fragile chains of thought to architecting resilient, stateful systems. For any AI engineer serious about building production-grade, autonomous applications, mastering this pattern is a crucial step toward creating agents that don't just act, but understand their process. This is how we build agents that can be trusted with long-running, mission-critical tasks.
+The recursion limit caps the graph’s work. To find out whether tracking state actually reduces drift, compare runs with and without the summary on the same tasks and count repeated actions and missed goals.
 
 ## References
 
-- [StateAct: Enhancing LLM Base Agents via Self-prompting and State-tracking](https://arxiv.org/pdf/2410.02810)
-- [StateAct: State Tracking and Reasoning for Acting and Planning with Large Language Models](https://arxiv.org/pdf/2410.02810v1)
+- Nikolai Rozanov and Marek Rei. [StateAct: Enhancing LLM Base Agents via Self-prompting and State-tracking](https://arxiv.org/abs/2410.02810). arXiv:2410.02810v3, revised April 8, 2025. Preprint with no venue listed on the record.
