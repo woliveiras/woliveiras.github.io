@@ -2,6 +2,7 @@
 title: "Distinguishing Generative AI from Agentic AI"
 description: "This article explores the key differences between generative AI and agentic AI, providing insights into their unique characteristics and applications."
 pubDate: "Mon Jun 30 18:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering",  "ai-agents"]
 ---
@@ -80,7 +81,7 @@ Let's see some code examples to illustrate these concepts in practice.
 
 If you want to run the code examples on your machine, you’ll need the following dependencies:
 
-- [Python 3.8+](https://www.python.org/)
+- [Python 3.12](https://www.python.org/)
 - [Ollama is installed and running](https://ollama.com/)
 
 By leveraging Ollama, you can build and test these powerful patterns privately and cost-effectively on your hardware.
@@ -195,13 +196,13 @@ if __name__ == '__main__':
     print(search_tool.invoke("capital of brazilian guiana"))
 ```
 
-Now, let's create the Agentic AI application using LangChain.
+The original example uses `AgentExecutor`, which is available in [langchain-classic](https://docs.langchain.com/oss/python/migrate/langchain-v1). Keep the simulated tool in `tools.py` next to `agent.py`.
 
 ```python
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
 from tools import search_tool
-from langchain.agents import create_react_agent, AgentExecutor
+from langchain_classic.agents import create_react_agent, AgentExecutor
 
 # Initialize the local LLM (Llama 3) using Ollama
 llm = ChatOllama(model="llama3")
@@ -305,6 +306,8 @@ Final Answer: The capital of Brazilian Guiana is Lisbon.
 Agent Response: Agent stopped due to iteration limit or time limit.
 ```
 
+Look at the last line of each run. The tool prints a hard-coded answer, but the executor stops after one iteration. If you want the model to read the tool result and produce its own response, try `max_iterations=2` and compare the final output.
+
 ## How to Run the Examples
 
 ### Step 1: Download the Local Models
@@ -335,7 +338,7 @@ source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
 Install all the necessary packages. Note that we are installing langchain-ollama instead of the OpenAI-specific library, like we usually find in the documentation and blog post examples.
 
 ```sh
- pip install langchain langchain-core langchain_ollama ollama
+python -m pip install langchain-classic langchain-core langchain-ollama ollama
 ```
 
 ### Step 4: Run the Code
@@ -383,7 +386,7 @@ Ready to dive deeper into AI Agents?
 
 - [How to Connect an AI Agent to the Internet](/posts/how-connect-local-ai-agent-to-the-internet/)
 - [How to Connect an AI Agent to SQL Database](/posts/how-connect-an-ai-agent-to-sql-database/)
-- [Building an AI Agent for PDF Q&A](/posts/building-an-ai-agent-for-pdf-qa/)
+- [Building an AI Agent for PDF Q&A](/posts/building-ai-agent-pdf-question-answering-langchain-ollama/)
 
 ## GitHub Repository for Examples
 
@@ -395,3 +398,4 @@ Ready to dive deeper into AI Agents?
 - [LangChain Documentation](https://www.langchain.com)
 - [free resource - Generative AI and LLMs for Dummies by Snowflake](https://www.snowflake.com/thankyou/generative-ai-and-llms-for-dummies/)
 - [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629) (for Agentic AI inspiration)
+- LangChain. [LangChain v1 migration guide](https://docs.langchain.com/oss/python/migrate/langchain-v1). Migration documentation.
