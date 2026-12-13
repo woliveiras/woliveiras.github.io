@@ -10,7 +10,7 @@ In [Designing Execution Boundaries for Coding Agents](/posts/coding-agent-execut
 
 Say the agent runs `pnpm test`. A test tries to open a fixture and connect to a service on `127.0.0.1`. Both operations raise the same question. Which part of the system decides what the test can reach?
 
-In this article, I'll follow the file read through a host sandbox, a conventional Linux container, gVisor, and a microVM. That gives us a way to compare which component handles the call, which kernel is involved, and how the setup can expose files or services on the host. I'll use that comparison to explain how Codex sandboxes local commands, as one concrete example of this model.
+In this article, I'll follow the file read through a host sandbox, a conventional Linux container, gVisor, and a microVM. That gives us a way to compare which component handles the call, which kernel is involved, and how the setup can expose files or services on the host. At the end, we’ll apply the same questions to a local command in Codex.
 
 If you don't know what is a host, process, kernel, container, or virtual machine, don't worry. I'll explain those terms in the text.
 
@@ -116,7 +116,7 @@ A host sandbox can keep the process on the host kernel and restrict its file and
 
 Start with the resources the workload needs. An SDK, checkout, fixture, package registry, or credential can be allowed directly, mounted, copied, or denied. Ask what remains shared for every one of those resources, including writes and network connections. In the Docker example, mounting the checkout gives the test direct access to the host-backed file; a copy or read-only mount changes what a write can affect.
 
-[How Codex Sandboxes Local Commands](/posts/how-codex-sandboxes-local-commands/) puts this model into practice. It runs `cat` and a network probe under different profiles and shows how changing one filesystem or network rule determines whether the process can reach the resource.
+Take a test runner launched by Codex. It may have permission to write a report in the checkout and still be unable to connect to a database. The filesystem rule answers the first question. The network policy answers the second. In [How Codex Sandboxes Local Commands](/posts/how-codex-sandboxes-local-commands/), I explain how the profile sets those limits and which processes they cover.
 
 ## References
 

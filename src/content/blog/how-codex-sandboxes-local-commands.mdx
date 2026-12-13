@@ -43,7 +43,7 @@ Start with a concrete resource:
 
 Consider a test suite that writes reports, reads a shared SDK cache and connects to a local database. These are three separate requirements. The workspace profile can cover report writes, while a narrower rule handles the SDK cache or database connection. Broad host access would solve all three at once, but it would also allow every other command launched with that profile to use them.
 
-The `:workspace` profile is useful for commands that should not write outside the checkout. It is not a claim that the process can read no other file. If your host account can read the SDK, shell configuration or project credentials, the profile may permit those reads unless a rule denies them explicitly.
+A test runner using `:workspace` can write a report in the checkout and create files in a permitted temporary directory. Check read access separately. If your host account can read the SDK, shell configuration or project credentials, the profile may permit those reads unless a rule denies them explicitly.
 
 Network access requires a separate decision. A process can be isolated from one directory but still connect to a database or send a request. It can also be blocked from network access while retaining the read and write permissions it needs for local files.
 
