@@ -2,6 +2,7 @@
 title: "Understanding the RAG Pattern with LLMs"
 description: "Discover what Retrieval-Augmented Generation (RAG) is and how it improves Large Language Model (LLM) responses by connecting them to external knowledge, reducing hallucinations and providing up-to-date information."
 pubDate: "May 31 2025"
+updatedDate: "2026-12-13"
 published: true
 tags: [ "llm", "ai-engineering", "ai-agents" ]
 ---
@@ -63,9 +64,9 @@ It is crucial to be aware that the "ground truth" provided by RAG systems is, in
 
 ## Conclusion
 
-We should use RAG systems when we need to ensure that the LLM responses are accurate, up-to-date, and transparent. The RAG pattern offers a significant improvement over traditional LLM usage. By incorporating external knowledge, RAG enhances the accuracy, relevance, and reliability of LLM outputs. This technology is poised to play a crucial role in the future of AI applications.
+If your answer depends on a policy that changed yesterday, RAG lets you update the documents the model can consult without retraining it. But what happens if the retriever picks last year's policy?
 
-However, the RAG pattern is not a silver bullet for improving LLM answers. We still need to ask the right questions to get the best responses. Perhaps in the future, artificial intelligence will become even smarter than us humans.
+Check which passage came back, whether it’s still valid and whether it supports the answer. Showing the source gives the reader a way to do that too.
 
 ## References
 
