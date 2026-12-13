@@ -202,7 +202,7 @@ If a later chapter adds tool calls, record the tool name, validation result, aut
 
 ## Instrument streaming calls
 
-Streaming needs one extra measurement: time to first chunk. Total duration tells us when the stream finished. Time to first chunk tells us when the user saw the first useful output.
+The wrapper below measures the time until it receives the first `response.output_text.delta` event. The application may buffer several chunks before displaying any text. To measure how long the user waits for the first useful output, record when the interface displays it.
 
 OpenTelemetry's GenAI conventions define `gen_ai.response.time_to_first_chunk` in seconds. Use that unit instead of inventing a millisecond attribute.
 
