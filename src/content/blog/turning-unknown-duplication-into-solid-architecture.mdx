@@ -8,7 +8,7 @@ tags: ["software-engineering", "maintainability", "architecture", "engineering-p
 
 A fantastic tool used by the JavaScript community to preserve code quality is [jscpd](https://github.com/kucherenko/jscpd). Using that tool, we can check if we have code duplication in our projects.
 
-Using the jscpd, we ran a duplication test on our monorepo. Our first report for the project found 636 clones in production code. The clear goal was to reduce that number. The obvious solution was to find similar blocks, extract functions, and keep adding parameters until the report looked better like we learned when reading the [Refactoring book](https://link.amazon/B0ddLumD3) from Martin Fowler and Kent Beck.
+We ran `jscpd` on our monorepo. Once we narrowed the scan to production code, the report showed 636 clones. The clear goal was to reduce that number. The obvious solution was to find similar blocks, extract functions, and keep adding parameters until the report looked better like we learned when reading the [Refactoring book](https://link.amazon/B0ddLumD3) from Martin Fowler and Kent Beck.
 
 The project has web and mobile applications, shared packages, APIs, and operational scripts. Similar code across those places does not always carry the same responsibility. Some copies were shared rules waiting for an owner. Others kept authorization, navigation, or domain decisions visible where they mattered.
 
@@ -64,7 +64,7 @@ pnpm dlx jscpd@5 \
 	--output reports/jscpd
 ```
 
-The command printed a summary in the terminal and generated two files: a navigable HTML report at `reports/jscpd/jscpd-report.html` and structured data at `reports/jscpd/jscpd-report.json`. After correcting the scope, the production baseline contained 636 clones and 15,887 duplicated lines across 144,979 lines of code, a duplication ratio of 10.95%.
+The command printed a summary in the terminal and generated two files: a navigable HTML report at `reports/jscpd/jscpd-report.html` and structured data at `reports/jscpd/jscpd-report.json`. After correcting the scope, the production baseline contained 636 clones and 15,887 duplicated lines across 144,979 lines of code. `jscpd` displayed a duplication ratio of 10.95%.
 
 That percentage gave us a reason to investigate. It did not mean that 10.95% of the code should move into shared modules, and it certainly did not mean that removing it would reduce maintenance costs by the same amount.
 
