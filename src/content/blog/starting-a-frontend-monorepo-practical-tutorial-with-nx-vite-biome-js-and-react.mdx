@@ -50,10 +50,10 @@ First, ensure you have Node.js (v18 or higher) and PNPM installed. If you don't 
 npm install -g pnpm
 ```
 
-Now, let's create our Nx workspace. We'll use the `create-nx-workspace` command, which will set up the basic structure and configuration for us.
+The terminal output below is from Nx 21.4.0. I used `@latest` at the time. To follow the same prompts, start with that version of the workspace generator.
 
 ```sh
-pnpm create nx-workspace@latest my-org --preset=react-monorepo --appName=app-one --style=@emotion/styled --nxCloud=skip
+pnpm create nx-workspace@21.4.0 my-org --preset=react-monorepo --appName=app-one --style=@emotion/styled --nxCloud=skip
 ```
 
 Let's break down this command:
