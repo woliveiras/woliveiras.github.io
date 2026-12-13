@@ -2,6 +2,7 @@
 title: "Running LLMs on Single Board Computers: Raspberry Pi, Orange Pi, and Radxa"
 description: "A comprehensive guide to running Large Language Models locally on affordable single-board computers, exploring hardware options, performance benchmarks, and practical setup for private and cost-effective AI."
 pubDate: "Sun Nov 16 08:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "hardware", "edge-ai", "ollama", "iot"]
 ---
@@ -16,9 +17,9 @@ The proposal may seem ambitious at first glance. How can devices costing between
 
 ## Why run LLMs locally on compact boards
 
-The motivation to run language models locally goes far beyond the simple technical fascination that I have with single-board computers or the hate I have for the modern pricing policies of the big companies. For many of us, privacy represents the primary reason. When you process confidential documents, personal conversations, or sensitive health data through cloud APIs, that information travels through third-party servers, and we cannot guarantee its security (even if the provider claims otherwise). With local inference, your data never leaves your personal network.
+The reason I’m interested in these boards goes beyond my fascination with small computers and my dislike of the pricing policies of big companies. If you’re working with private documents, a local model can process them without sending the prompt to a cloud API. Check the rest of the application too. A remote tool or a log exporter can still send that content elsewhere.
 
-The financial aspect also deserves attention. While commercial APIs charge per generated token, a Raspberry Pi 5 consumes **8 watts** continuously (how much does it cost in electricity in your region?). Even processing millions of tokens monthly, the operating cost remains negligible. For people massively using LLMs, this economic predictability is liberating.
+How much would it cost to leave the board running for a month? Suppose the whole setup draws **8 watts on average**. Over 30 days, that’s `8 × 24 × 30 / 1000 = 5.76 kWh`. Multiply that by your electricity rate. For a useful comparison with an API bill, measure at the wall with your actual mix of idle time and inference, and include the cost of the hardware.
 
 Operational autonomy complements these benefits. Systems running locally work without internet, crucial for embedded applications, IoT devices in remote locations, or simply to maintain functionality during connection outages. Developers also appreciate total control over model versions, inference parameters, and customizations that would be impossible with closed APIs.
 
@@ -195,7 +196,7 @@ For the majority of readers probably interested in experimenting with local LLMs
 
 ## Conclusion: The future of local AI on affordable hardware
 
-The ability to run language models locally on `$80-200` hardware represents a big change in AI accessibility. Just a few years ago, LLM inference was exclusive domain of expensive servers or cloud services. Today, a modest Raspberry Pi 5 can generate text with respectable quality at 15 tokens per second while consuming less power than a light bulb, processing everything locally with absolute privacy and control on your budget.
+For a project with a small hardware budget, the interesting part is that you can run a language model on a board you may already own. Try one of your actual prompts and measure how long you wait for a useful answer.
 
 The numbers reveal genuine viability: 1-2 billion parameter models achieve 12-17 tokens/second offering responsive user experience. 3 billion models deliver 5-7 t/s with significantly improved capabilities. Even 7 billion models are functional at 2-3 t/s on boards with 16 GB RAM.
 
@@ -205,7 +206,7 @@ The trajectory is exciting: models continue getting smaller and more capable, qu
 
 For those who value data privacy, operational autonomy, predictable costs, or simply satisfaction of understanding and controlling their AI stack, investing in SBC for LLMs makes pragmatic sense. It doesn't replace access to GPT-XX or Claude for tasks requiring frontier capabilities, but covers surprisingly wide range of practical applications.
 
-The fundamentals are established. The technology works. The cost is affordable. Now the question isn't whether it's possible to run LLMs on SBCs, but whether it's which model you'll experiment with first.
+Which model would you try first on your board?
 
 ## Related Articles
 
