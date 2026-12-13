@@ -2,6 +2,7 @@
 title: "Understanding the ReAct Framework for AI Agents"
 description: "An in-depth exploration of the ReAct framework, its components, and how it empowers AI agents to reason and act effectively."
 pubDate: "Mon Jul 28 17:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "ollama"]
 ---
@@ -315,17 +316,17 @@ Let's trace a multi-hop question: *"What is the primary currency used in the cou
 
 **Final Answer:** The primary currency used in the country where the tallest building is located (the United Arab Emirates) is the UAE dirham.
 
-This explicit thought process makes the agent's behavior transparent, debuggable, and more reliable.
+The useful part for debugging is the sequence of queries and results. Check the returned evidence against the final answer.
 
 Let's understand it with a code example.
 
 ## Requirements
 To run the code example, you'll need the following:
-- [Python 3.9+](https://www.python.org/downloads/)
+- [Python 3.12](https://www.python.org/downloads/)
 - [Ollama is installed and running](https://ollama.com/)
 - A local LLM with function-calling support: We'll use [qwen3:latest](https://ollama.com/library/qwen3:latest)
 
-By leveraging Ollama, you can build and test these powerful patterns privately and cost-effectively on your hardware.
+The model runs locally. The search tool sends queries to external services, so use public examples.
 
 I use Visual Studio Code to type code, and its installed extensions already satisfy the needs for working with Python.
 
@@ -517,13 +518,9 @@ The primary currency used in the United Arab Emirates, where the Burj Khalifa (t
 
 ## Conclusion
 
-The ReAct framework is more than just a technique; it's a fundamental shift in how we design AI systems. By enabling LLMs to reason about their actions and learn from their observations, we create agents that are:
+In the [ReAct](https://arxiv.org/abs/2210.03629) example, the result of the first search tells the agent which country to use in the second search. If the final answer is wrong, inspect both results. A mistake in the first step can send every later query in the wrong direction.
 
-- More Reliable: They can verify information and correct their course, significantly reducing hallucinations.
-- More Transparent: The explicit "thought" process allows us to understand why an agent made a particular decision, making it easier to debug and trust.
-- More Capable: They can tackle complex, multi-step problems that are impossible to solve with a single query.
-
-Mastering the ReAct pattern is the first step toward building sophisticated autonomous agents. Frameworks like LangChain and LangGraph have powerful, production-ready implementations of ReAct that manage the loop for you, allowing you to focus on defining the tools and goals for even more advanced applications.
+The five-iteration limit bounds the work. It doesn't tell you whether the agent found enough evidence to answer.
 
 ## Continue Learning AI Agents
 
@@ -541,7 +538,7 @@ Mastering the ReAct pattern is the first step toward building sophisticated auto
 
 - [How to Connect an AI Agent to the Internet](/posts/how-connect-local-ai-agent-to-the-internet/)
 - [How to Connect an AI Agent to SQL Database](/posts/how-connect-an-ai-agent-to-sql-database/)
-- [Building an AI Agent for PDF Q&A](/posts/building-an-ai-agent-for-pdf-qa/)
+- [Building an AI Agent for PDF Q&A](/posts/building-ai-agent-pdf-question-answering-langchain-ollama/)
 
 **Go Back to Basics:**
 
@@ -550,5 +547,5 @@ Mastering the ReAct pattern is the first step toward building sophisticated auto
 ## References
 
 - [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903)
-- [Towards Understanding Chain-of-Thought Prompting: An Empirical Study of What Matters](https://arxiv.org/pdf/2212.10001)
-- [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/pdf/2210.03629)
+- [Towards Understanding Chain-of-Thought Prompting: An Empirical Study of What Matters](https://arxiv.org/abs/2212.10001)
+- Shunyu Yao et al. [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629). arXiv:2210.03629v3, March 10, 2023. ICLR camera-ready version.

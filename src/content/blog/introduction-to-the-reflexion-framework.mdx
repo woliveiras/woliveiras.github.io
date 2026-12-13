@@ -2,13 +2,14 @@
 title: "Level Up Your AI Agent: An Introduction to the Reflexion Framework"
 description: "Go beyond basic agents. Discover how the Reflexion framework equips your AI agents with memory and the capacity to learn from their mistakes, enhancing their robustness and intelligence."
 pubDate: "Tue Jul 29 18:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "ollama"]
 ---
 
 ## Introduction
 
-In our previous article, we did a [deep dive into the ReAct framework](/posts/understanding-the-react-framework-for-ai-agents/), the foundational pattern that allows an agent to **Reason** and **Act**. But what happens when an agent's action fails? A standard ReAct agent might try the same failed approach again, getting stuck in a loop. It lacks memory and the ability to learn from its mistakes.
+In our previous article, we did a [deep dive into the ReAct framework](/posts/understanding-the-react-framework-for-ai-agents/), the foundational pattern that allows an agent to **Reason** and **Act**. But what happens when an agent's action fails? In the [ReAct example](/posts/understanding-the-react-framework-for-ai-agents/), each run starts with a new list of messages. If the first attempt fails, how can we give the next attempt some useful feedback?
 
 This is where the next evolution in agent architecture comes in: **Reflexion**. Proposed by researchers in 2023, the Reflexion framework enhances a ReAct agent's ability to perform self-reflection, enabling it to analyze its failures and adapt its strategy for subsequent attempts.
 
@@ -26,7 +27,7 @@ The Reflexion framework solves this by wrapping the ReAct agent in a "learning l
 
 3. **Self-Reflection (The "Learner")**: If the Evaluator signals a `FAILURE`, the agent enters a self-reflection phase. It uses an LLM to analyze the log of its failed attempt (the sequence of thoughts and actions) and generates a short, memorable "reflection." This reflection is a piece of advice for its future self, like a lesson learned. For example: *"The initial search query was too generic and returned irrelevant results; I should try a more specific query next time."*
 
-These reflections are stored in a memory buffer. In the next trial, the Actor is given the original goal plus its past reflections, allowing it to start with a more informed strategy.
+In this example, `reflections_memory` is a Python list. It keeps feedback between trials in the same process and starts empty when you restart the script. In the next trial, the Actor is given the original goal plus its past reflections, allowing it to start with a more informed strategy.
 
 This creates a new, powerful meta-loop: **Act** -> **Evaluate** -> **Reflect** -> **Repeat**.
 
@@ -219,7 +220,7 @@ python agent.py
 
 ## Conclusion
 
-The Reflexion framework is a powerful mental model for building agents that are more than just simple executors. By adding a meta-loop of evaluation and self-correction, we create systems that can learn, adapt, and overcome complex challenges. This is a crucial step towards building truly autonomous and reliable AI agents.
+Read the evaluation before trusting the next attempt. If the evaluator confuses the author of the book with the founder of the publisher, the next trial may repeat that mistake.
 
 While we implemented the memory as a simple list, more advanced systems can use vector databases to store and retrieve a large number of reflections based on relevance. The next frontier in agent architecture, such as Language Agent Tree Search (LATS), builds on these ideas to allow agents to not just reflect on the past, but to proactively plan and explore multiple future paths simultaneously.
 
