@@ -3,6 +3,7 @@ title: "React Interview Prep: Examples, Anti-Patterns, and Improvements"
 description: "Practical examples of common React anti-patterns, explanations, and improved solutions to prepare for interviews."
 pubDate: "Sun Nov 30 23:00:00 2025 +0200"
 tags: ["react", "web", "javascript", "performance", "ssr", "frontend"]
+updatedDate: "2026-12-13"
 published: true
 ---
 
@@ -432,18 +433,21 @@ Interview talking points:
 
 ## 7. Micro-optimizations and performance patterns
 
-Example: preventing unnecessary re-renders with `useCallback` and `useMemo`.
+What changes when you pass a callback to a [memoized child](https://react.dev/reference/react/memo)? Both versions below log the ID of the item you clicked.
 
 ```jsx
-// Bad: creating handlers and objects inline, causing child re-renders
+import { memo, useCallback } from 'react';
+
+const Child = memo(function Child({ item, onSelect }) {
+  return <button onClick={() => onSelect(item.id)}>{item.id}</button>;
+});
+
 function Parent({ items }) {
-  return items.map(item => <Child key={item.id} item={item} onClick={() => console.log(item.id)} />);
+  return items.map(item => <Child key={item.id} item={item} onSelect={id => console.log(id)} />);
 }
 ```
 
-Why: inline function means `onClick` is a new reference every render, breaking shallow prop checks / memoization.
-
-Better:
+Each time `Parent` renders, it creates a new `onSelect` function for every child. Keep `Child` as it is and try replacing just `Parent`.
 
 ```jsx
 function Parent({ items }) {
@@ -451,11 +455,11 @@ function Parent({ items }) {
     console.log(id);
   }, []);
 
-  return items.map(item => <Child key={item.id} item={item} onClick={handleClick} />);
+  return items.map(item => <Child key={item.id} item={item} onSelect={handleClick} />);
 }
 ```
 
-By using `useCallback`, `handleClick` maintains the same reference across renders, preventing unnecessary re-renders of `Child` components that rely on shallow prop comparisons.
+Now `Child` can skip rendering when its `item` reference also stays the same. If you rebuild every item with `{ ...item }` on each render, the stable callback alone won’t help.
 
 Interview talking points:
 
@@ -696,3 +700,7 @@ Interview talking points:
 ## Conclusion
 
 This guide covers common React interview topics with practical examples and improvements. Focus on clarity, trade-offs, and best practices when discussing code in interviews. Good luck!
+
+## References
+
+- React team. [memo](https://react.dev/reference/react/memo). React API reference.
