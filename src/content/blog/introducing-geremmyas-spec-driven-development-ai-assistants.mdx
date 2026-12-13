@@ -10,19 +10,19 @@ I have been using AI coding assistants long enough to feel the shape of the prob
 
 At first, the hard part was getting useful code from the model. Then the tools improved. Context windows grew. Agents started editing multiple files, running tests, reading logs, and recovering from mistakes. Suddenly the problem was not "can the assistant write code?" anymore. The problem became "can I keep the work coherent while the assistant moves fast?"
 
-For that, we need to create an environment evolving our agents. Skills, instructions, prompts, AGENTS.md, files and more files.
+I kept adding files around the agent. A prompt here, a skill there, an `AGENTS.md` with the rules for the project.
 
-And every serious project needed the same setup again: project rules, coding conventions, review prompts, testing expectations, security guardrails, bugfix workflows, spec templates, and instructions for how the assistant should behave when it is unsure. I could copy those files by hand, but I work in more than one project and in a loot of different languages and stack.
+Then I’d start another project and need the same review prompts, testing expectations, security guardrails, bugfix workflows and spec templates. I could copy them by hand, but I work on several projects in different languages and with different stacks.
 
-So I built [Geremmyas](https://github.com/woliveiras/geremmyas) for help me on that job!
+So I built [Geremmyas](https://github.com/woliveiras/geremmyas) to do that part for me.
 
-Geremmyas is a CLI for installing opinionated AI coding assistant configurations into a project. More precisely, it install a **Spec-Driven Development harness for AI coding assistants** on your project.
+Geremmyas is a CLI that installs configurations for AI coding assistants. One of the configurations I use is the **Spec-Driven Development** pack.
 
-Today I'll share why I created Geremmyas and how to use it if you get interested in that on the end of the post.
+I’ll show you what the CLI installs and how I use the pack to take a feature from a request to a reviewed change.
 
 ## Why I built Geremmyas
 
-The first time you configure an AI coding assistant for a project, it feels like a simple work setup. You add the AGENTS.md, copilot-instructions.md, CLAUDE.md or something similar, a few instructions files, some propmpt files, maybe some hooks.Maybe you write down the test command. Maybe you tell the assistant not to push without permission.
+The first time you configure an AI coding assistant for a project, it feels like ordinary setup. You add `AGENTS.md`, `copilot-instructions.md`, `CLAUDE.md` or something similar, a few prompts and maybe some hooks. You write down the test command. You tell the assistant not to push without permission.
 
 The fifth time, it feels like a shit job. Are we working FOR AI or working with AI?
 
@@ -80,7 +80,7 @@ geremmyas add typescript-base react-web tailwind
 geremmyas sync
 ```
 
-Or install a setup globally, so the same workflow follows you across projects if you work always in the same computer:
+If you work on the same computer across projects, you can also install a global setup:
 
 ```sh
 geremmyas global --targets copilot,cursor core sdd
@@ -153,7 +153,7 @@ Those questions reduce passive delegation. They force me to stay involved in the
 
 Geremmyas encodes that discipline in repository rules. New features go through requirements, specs, plans, tasks, approval gates, tests, implementation, review, and docs. Bugs go through reproduction, hypotheses, bugfix documents, regression tests, fix, and cleanup.
 
-The assistant can help with every step. But it should not skip the steps.
+Installing the pack gives the assistant those instructions. I still have to check that the tests cover the approved behavior and that the implementation passes them.
 
 ## A quick walkthrough
 
