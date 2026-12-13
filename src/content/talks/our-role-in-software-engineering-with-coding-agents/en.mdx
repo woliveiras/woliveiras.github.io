@@ -35,7 +35,7 @@ import { benchmarkData } from "./benchmarks";
       <p>releases</p>
     </div>
   </div>
-  <p class="source">Source: <TalkReferencesLink sourceId="r28">Demirer, Musolff and Yang (2026), Writing Code vs. Shipping Code</TalkReferencesLink></p>
+  <p class="source">Source: <TalkReferencesLink sourceId="r28">Demirer, Musolff and Yang (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>There is still work to do between a commit and a release.</p>
     <p>A matched event study followed more than 500,000 GitHub developers. For autonomous agents, the authors estimated cumulative increases of 240% in commits and 30% in releases. How much work still has to happen between those two events? [R28]</p>
@@ -71,7 +71,7 @@ import { benchmarkData } from "./benchmarks";
       <p>Code completion in three field experiments with 4,867 developers.</p>
     </div>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r26">METR (2025), Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity</TalkReferencesLink> · <TalkReferencesLink sourceId="r25">Cui et al. (2026), The Effects of Generative AI on High-Skilled Work</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r26">METR (2025)</TalkReferencesLink> · <TalkReferencesLink sourceId="r25">Cui et al. (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Look at the units. On the left we’re timing a task. On the right we’re counting how many tasks people finished in a week.</p>
     <p>Evidence</p>
@@ -88,7 +88,7 @@ import { benchmarkData } from "./benchmarks";
     <p>strengths <span aria-hidden="true">→</span> <strong>strengths++</strong></p>
     <p>weaknesses <span aria-hidden="true">→</span> <strong>weaknesses++</strong></p>
   </div>
-  <p class="source">Source: <TalkReferencesLink sourceId="r24">DORA (2025), State of AI-assisted Software Development</TalkReferencesLink></p>
+  <p class="source">Source: <TalkReferencesLink sourceId="r24">DORA (2025)</TalkReferencesLink></p>
   <aside class="notes">
     <p>An agent amplifies the process it inherits, including its problems.</p>
     <p>DORA’s 2025 report describes AI as an amplifier of an organization’s existing strengths and weaknesses [R24].</p>
@@ -125,7 +125,7 @@ import { benchmarkData } from "./benchmarks";
   <p>audited problems had a flaw in the description or tests (59.4%).</p>
   <div class="ratio" aria-hidden="true"></div>
   <p class="legend"><span class="defect-key">Faulty description or test</span> · <span class="clear-key">No material defect</span></p>
-  <p class="source">Source: <TalkReferencesLink sourceId="r14">OpenAI (2026), Why SWE-bench Verified no longer measures frontier coding capabilities</TalkReferencesLink></p>
+  <p class="source">Source: <TalkReferencesLink sourceId="r14">OpenAI (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Which 138? OpenAI picked problems that o3 couldn’t solve consistently across 64 runs.</p>
     <p>The reviewers found material issues in 82 of those 138. We can’t extrapolate that rate to all 500 problems in SWE-bench Verified [R14].</p>
@@ -211,7 +211,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="label">A good sign</p>
     <p>Before planning the change, the team checks the rules with product and records the source of each requirement.</p>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r60">Zhou et al. (2026), SWE-RPG: A Unified Issue Resolution Benchmark</TalkReferencesLink> · <TalkReferencesLink sourceId="r03">Dente, Dalpiaz and Papotti (2026), Automated Alignment Between Elicitation Interviews and Requirements</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r60">Zhou et al. (2026)</TalkReferencesLink> · <TalkReferencesLink sourceId="r03">Dente, Dalpiaz and Papotti (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>An ambiguous rule leads to different implementations. Framing the problem means bringing these questions to product before making a plan.</p>
     <p>Evidence</p>
@@ -246,7 +246,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="label">A good sign</p>
     <p>The team saw the test fail before the fix and pass afterwards.</p>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r16">Alshahwan et al., Meta (2024), Automated Unit Test Improvement using Large Language Models at Meta</TalkReferencesLink> · <TalkReferencesLink sourceId="r43">Mündler et al. (2024), SWT-Bench</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r16">Alshahwan et al. (2024)</TalkReferencesLink> · <TalkReferencesLink sourceId="r43">Mündler et al. (2024)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Suppose the handler leaves the request in progress after a failure. If the generated test expects that same status, the suite goes green. Where should the expected status come from?</p>
     <p>Evidence</p>
@@ -277,7 +277,7 @@ import { benchmarkData } from "./benchmarks";
   <div class="signal">
     <p>A test simulates the notification and checks the stored status. Whoever integrates the fix checks that the failure appears on screen.</p>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r21">Nikolov and Taneja, Google (2024), Accelerating code migrations with AI</TalkReferencesLink> · <TalkReferencesLink sourceId="r23">Cemri et al. (2025), Why Do Multi-Agent LLM Systems Fail?</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r21">Google (2024)</TalkReferencesLink> · <TalkReferencesLink sourceId="r23">Cemri et al. (2025)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Back to the fictional export. Imagine the generator already reports failures and the screen already knows how to show “failed.” The problem is in between. The service receives the notification but leaves the request “in progress.”</p>
     <p>The agreement between the three parts bounds the agent’s task. It can fix the service and send a failure notification for a known request to test the result. The engineer integrating the change then triggers a failed test export and checks what the user sees.</p>
@@ -297,7 +297,7 @@ import { benchmarkData } from "./benchmarks";
     <li>What happens if the same failure notification arrives twice?</li>
     <li>In production, how many failed exports still show up as “in progress”?</li>
   </ul>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r17">Google Research (2024), Resolving Code Review Comments with Machine Learning</TalkReferencesLink> · <TalkReferencesLink sourceId="r18">Gao et al. (2026), On Autopilot? Human–AI Teaming and Review Practices in Open Source</TalkReferencesLink> · <TalkReferencesLink sourceId="r49">Google SRE (2018), Alerting on SLOs</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r17">Google Research (2024)</TalkReferencesLink> · <TalkReferencesLink sourceId="r18">Gao et al. (2026)</TalkReferencesLink> · <TalkReferencesLink sourceId="r49">Google SRE (2018)</TalkReferencesLink></p>
   <aside class="notes">
     <p>The agent opened the PR. To verify the fix, make a test export fail and open the request on screen. Before the change, it stayed “in progress.” With the fix, it should say “failed.”</p>
     <p>During review, try delivering the same notification again. The request should still say “failed.” That gives the reviewer a concrete case to discuss in the PR.</p>
@@ -329,7 +329,7 @@ import { benchmarkData } from "./benchmarks";
       </ul>
     </div>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r11">Yang et al. (2024), SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026), Harness engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r20">Spotify Engineering (2025), Background Coding Agents: Context Engineering</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r11">Yang et al. (2024)</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026)</TalkReferencesLink> · <TalkReferencesLink sourceId="r20">Spotify (2025)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Tomorrow another agent will work on the same service. How will it find the rule we just agreed on? How will it know whether it broke it?</p>
     <p>The interface for navigation, editing and feedback affects agent performance [R11]. Engineering reports describe navigable documentation, tool feedback and constraints checked in code [R22], along with context and tool preparation for asynchronous agents [R20].</p>
@@ -368,7 +368,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="label">A good sign</p>
     <p>Turn a recurring mistake into a repository rule or test.</p>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r20">Spotify Engineering (2025), Background Coding Agents: Context Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026), Harness engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="v01">Lauren Tan, AI Engineer (2026), All Code Is Slop (Except Mine)</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r20">Spotify (2025)</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026)</TalkReferencesLink> · <TalkReferencesLink sourceId="v01">Lauren Tan (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>A current, specific reference is more useful than dumping the whole knowledge base. For longer tasks, version the starting revision, the latest check, the work left and the reason for stopping.</p>
     <p>Evidence</p>
@@ -400,7 +400,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="label">A good sign</p>
     <p>The agent can say “I couldn’t verify this” when a check yields no evidence.</p>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r11">Yang et al. (2024), SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026), Harness engineering</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r11">Yang et al. (2024)</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Use tools with typed inputs, stable identifiers and results that distinguish success, failure and unavailability.</p>
     <p>A good sign: the agent can report that it could not verify the result rather than claiming success.</p>
@@ -420,7 +420,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="label">A good sign</p>
     <p>Keep the acceptance criteria outside the agent’s control.</p>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r61">Playwright, Test Agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r36">GitHub Docs, Risks and mitigations for GitHub Copilot cloud agent</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r61">Playwright Test Agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r36">GitHub Copilot</TalkReferencesLink></p>
   <aside class="notes">
     <p>If the test-repair agent can redefine success, a regression can go undetected.</p>
     <p>Playwright’s healer can skip a test if it thinks the feature is broken [R61]. Ask who can approve that change. Make the check mandatory on the target branch and review changes to the workflow itself [R36, R39].</p>
@@ -458,7 +458,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="label">A good sign</p>
     <p>You can tell what the agent may do without opening the prompt.</p>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r09">Schluntz and Zhang, Anthropic (2024), Building effective agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r37">OWASP (2026), Top 10 for Agentic Applications</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r09">Schluntz and Zhang, Anthropic (2024)</TalkReferencesLink> · <TalkReferencesLink sourceId="r37">OWASP (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Choose the kind of collaboration to suit the task. Enforce limits outside the prompt.</p>
     <p>Evidence</p>
@@ -491,7 +491,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="label">A good sign</p>
     <p>Throughput rises while instability and the review queue stay in check.</p>
   </div>
-  <p class="source">Sources: <TalkReferencesLink sourceId="r41">Anthropic (2026), Demystifying evals for AI agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r57">Díaz-Villegas et al. (2026), Design Problems, Decisions, and Evidence in Agentic Software Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r30">DORA, Software delivery performance metrics</TalkReferencesLink> · <TalkReferencesLink sourceId="v01">Lauren Tan, AI Engineer (2026), All Code Is Slop (Except Mine)</TalkReferencesLink></p>
+  <p class="source">Sources: <TalkReferencesLink sourceId="r41">Anthropic (2026)</TalkReferencesLink> · <TalkReferencesLink sourceId="r57">Díaz-Villegas et al. (2026)</TalkReferencesLink> · <TalkReferencesLink sourceId="r30">DORA (2026)</TalkReferencesLink> · <TalkReferencesLink sourceId="v01">Lauren Tan (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Measure at three levels. Compare versions by changing one component at a time.</p>
     <p>Evidence</p>
@@ -529,7 +529,7 @@ import { benchmarkData } from "./benchmarks";
       <dd>The next agent runs the same check when it changes the export service.</dd>
     </div>
   </dl>
-  <p class="source">Source: <TalkReferencesLink sourceId="v01">Lauren Tan, AI Engineer (2026), All Code Is Slop (Except Mine)</TalkReferencesLink></p>
+  <p class="source">Source: <TalkReferencesLink sourceId="v01">Lauren Tan (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>The first four areas become part of the environment when their outputs are encoded in it: requirements linked to sources, test oracles, boundaries, review and limits. [Opinion]</p>
     <p>Evidence</p>
@@ -543,7 +543,7 @@ import { benchmarkData } from "./benchmarks";
   <h2>Keep learning the work you delegate</h2>
   <p class="takeaway">Average quiz scores right after the task</p>
   <p>With AI assistance, 50%. Without it, 67%. The 52 developers were learning Trio, a Python library.</p>
-  <p class="source">Source: <TalkReferencesLink sourceId="r59">Anthropic (2026), How AI assistance impacts the formation of coding skills</TalkReferencesLink></p>
+  <p class="source">Source: <TalkReferencesLink sourceId="r59">Anthropic (2026)</TalkReferencesLink></p>
   <aside class="notes">
     <p>Try asking the agent to quiz you. If the failure notification arrives twice, what should happen to the request? Explain your answer before you look at the code.</p>
     <p>The randomized groups differed by 17 percentage points on this quiz. The study didn’t test what people remembered weeks later [R59].</p>

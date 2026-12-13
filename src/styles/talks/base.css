@@ -178,7 +178,7 @@ body.reveal-viewport {
 	bottom: 8px;
 	padding-inline: var(--slide-inline-padding);
 	margin: 0;
-	font-size: 11px;
+	font-size: 17px;
 }
 
 .reveal .source a,
