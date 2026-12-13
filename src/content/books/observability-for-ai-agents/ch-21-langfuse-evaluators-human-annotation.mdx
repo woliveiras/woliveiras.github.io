@@ -231,6 +231,7 @@ Filter by the observation name `synthetic.order.relevance` and check the **Varia
 |---|---|---|
 | `{{question}}` | `Input` | Leave empty for the first run. |
 | `{{answer}}` | `Output` | Leave empty for the first run. |
+
 You should see “Where is my order?” and “Your order is in transit.” in separate fields. If either is blank, stop and inspect the exported attributes and Collector filters. Changing the mapping cannot recover content that never reached Langfuse.
 
 Check that only the synthetic example matches before you click **Execute**. Look for `judge_answer_relevance_order_status_v1` under **Scores** on that observation and inspect the evaluator logs if it’s missing. Leave live evaluation off. This checks the mapping and the judge connection. You still need reviewed examples to measure agreement.
@@ -326,9 +327,6 @@ Chapter 22 turns those reviewed cases into datasets and experiments that protect
 ## References
 
 - Langfuse. [Why are trace input and output empty?](https://langfuse.com/faq/all/empty-trace-input-and-output). Langfuse documentation, OpenTelemetry input and output mapping.
-
-## References
-
 - [Langfuse evaluation overview](https://langfuse.com/docs/evaluation/overview)
 - [Langfuse evaluation core concepts](https://langfuse.com/docs/evaluation/core-concepts)
 - [Langfuse scores data model](https://langfuse.com/docs/evaluation/scores/data-model)
