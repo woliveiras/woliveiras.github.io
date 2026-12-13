@@ -2,6 +2,7 @@
 title: "From Linear AI Agents to Strategic Planners: Exploring Tree of Thoughts (ToT) and Language Agent Tree Search (LATS)"
 description: "A deep dive into advanced agentic frameworks like Tree of Thoughts (ToT) and Language Agent Tree Search (LATS) that enable AI agents to plan, explore, and self-correct."
 pubDate: "Wed Jul 30 12:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "ollama"]
 ---
@@ -182,18 +183,19 @@ The LATS cycle consists of several key operations:
 
 This process allows the agent to "simulate" the future, learn from its virtual mistakes, and build a robust plan before delivering a final answer.
 
-### Code Example: A Simplified LATS Agent with LangGraph
+### A tool loop you can build on
 
-Implementing a full MCTS algorithm is complex, but we can simulate the core LATS loop using LangGraph. LangGraph is perfect for this because LATS is a cyclical graph, not a linear chain. We'll create a simple agent that can search the web, reflect on the results, and decide whether to refine its search or conclude.
+How does an observation get back to the model? Here’s the part we can isolate with LangGraph. The model can ask for a web search and then read the result. The graph follows one conversation. To implement LATS, you’d also need to keep competing branches, evaluate them and propagate scores to their parents.
 
-This example requires LangGraph. Install it with `pip install langgraph langchain-community langchain-core ddgs`.
+Use public queries because the search client calls external services. Install the dependencies with `python -m pip install ollama langgraph langchain-core langchain-ollama ddgs`.
 
 ```python
 # langgraph_lats_agent.py
 import json
 import asyncio
 from functools import partial
-from typing import List, TypedDict
+from typing import Annotated, List, TypedDict
+from langgraph.graph.message import add_messages
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage, HumanMessage
 from langchain_core.tools import tool
@@ -203,7 +205,7 @@ from ddgs import DDGS
 
 # --- 1. State Definition ---
 class AgentState(TypedDict):
-    messages: List[BaseMessage]
+    messages: Annotated[List[BaseMessage], add_messages]
 
 # --- 2. Tool Definition ---
 @tool
@@ -216,26 +218,24 @@ def search_web(query: str) -> str:
 
 # --- 3. Agent Nodes ---
 async def call_agent_node(state: AgentState, model_with_tools: ChatOllama):
-    """Nó do agente: pensa e decide a próxima ação."""
+    """Ask the model for its next action."""
     print("\n--- AGENT: Thinking... ---")
     response = await model_with_tools.ainvoke(state["messages"])
     return {"messages": [response]}
 
 async def call_tools_node(state: AgentState):
-    """Nó de ferramentas: executa a ferramenta escolhida pelo agente."""
+    """Return one result per tool call."""
     last_message = state["messages"][-1]
     if not isinstance(last_message, AIMessage) or not last_message.tool_calls:
         return {"messages": []}
 
-    tool_call = last_message.tool_calls[0]
-    tool_name = tool_call["name"]
-    tool_args = tool_call["args"]
-
-    if tool_name == "search_web":
-        result = await search_web.ainvoke(tool_args)
-        tool_message = ToolMessage(content=str(result), tool_call_id=tool_call["id"])
-        return {"messages": [tool_message]}
-    return {"messages": []}
+    results = []
+    for call in last_message.tool_calls:
+        if call["name"] != "search_web":
+            raise ValueError(f"Unknown tool: {call['name']}")
+        result = await search_web.ainvoke(call["args"])
+        results.append(ToolMessage(content=result, tool_call_id=call["id"]))
+    return {"messages": results}
 
 # --- 4. Conditional Edge ---
 def should_continue(state: AgentState) -> str:
@@ -245,7 +245,7 @@ def should_continue(state: AgentState) -> str:
     return "continue"
 
 # --- 5. Graph Construction ---
-async def run_lats_agent(goal: str):
+async def run_tool_loop(goal: str):
     model = ChatOllama(model="qwen3:latest")
     model_with_tools = model.bind_tools(tools=[search_web])
 
@@ -272,7 +272,7 @@ async def run_lats_agent(goal: str):
     print(f"--- GOAL: {goal} ---")
     initial_state = {"messages": [HumanMessage(content=goal)]}
 
-    async for output in app.astream(initial_state):
+    async for output in app.astream(initial_state, {"recursion_limit": 8}):
         for key, value in output.items():
             print(f"--- Output from node '{key}' ---")
             print(value)
@@ -280,10 +280,10 @@ async def run_lats_agent(goal: str):
 
 if __name__ == "__main__":
     user_goal = "What is the main concept behind the LATS framework for AI agents?"
-    asyncio.run(run_lats_agent(user_goal))
+    asyncio.run(run_tool_loop(user_goal))
 ```
 
-Output:
+Here’s an earlier run. Check whether the answer actually explains LATS. A tool call alone doesn’t establish that the answer is correct.
 
 ```sh
 --- GOAL: What is the main concept behind the LATS framework for AI agents? ---
@@ -308,7 +308,7 @@ Output:
 ------------------------------
 ```
 
-This LangGraph example demonstrates the core LATS loop: the agent node thinks (selects/expands), the tools node acts (simulates), and the result is fed back to the agent to start the next cycle of reflection.
+The example reaches a tool and returns to the agent. There’s no parent score update anywhere in the graph. That’s the next piece to look for when comparing this loop with [LATS](https://arxiv.org/abs/2310.04406).
 
 ## Conclusion
 
