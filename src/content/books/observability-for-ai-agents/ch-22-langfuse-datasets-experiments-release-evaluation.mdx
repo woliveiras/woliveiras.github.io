@@ -91,7 +91,7 @@ GATE_REQUIRED_SCORES = (
 GATE_INPUT = {
     "query": "Where is my delayed EU order?",
     "region": "eu",
-    "order_reference": "ORDER-924",
+    "order_reference": "ORDER-924EU",
     "prompt_label": "production",
 }
 GATE_EXPECTED_OUTPUT = {
@@ -136,8 +136,11 @@ def ensure_dataset_item() -> None:
         dataset_name=DATASET_NAME,
         limit=100,
     ).data
-    if any(item.id == DATASET_ITEM_ID for item in items):
-        return
+    for item in items:
+        if item.id == DATASET_ITEM_ID:
+            if item.input != GATE_INPUT or item.expected_output != GATE_EXPECTED_OUTPUT:
+                raise ValueError("Dataset item changed. Use a fresh demo dataset.")
+            return
 
     langfuse.create_dataset_item(
         dataset_name=DATASET_NAME,
@@ -348,6 +351,8 @@ Run this from the demo project root:
 PYTHONPATH=src python -m agent_observability.dataset_scenarios seed
 ```
 
+If you seeded an earlier version of this item, compare its input and expected output before reusing it. For a fresh exercise, use an empty demo project. Keep the original runs for comparison.
+
 Expected output:
 
 ```text
@@ -525,7 +530,7 @@ For this demo, do not store the raw trace as the dataset input unless it already
 {
   "query": "Where is my delayed EU order?",
   "region": "eu",
-  "order_reference": "ORDER-924",
+  "order_reference": "ORDER-924EU",
   "prompt_label": "production"
 }
 ```
