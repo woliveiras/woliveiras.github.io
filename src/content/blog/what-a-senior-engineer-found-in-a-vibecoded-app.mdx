@@ -1,7 +1,8 @@
 ---
 title: "What I Found and Had to Fix After Joining a Vibecoded Project"
-description: "A Design expert built a full healthcare platform with Cursor in weeks. Impressive. Then I read the code before running a single command, and found 4 critical security vulnerabilities, broken RLS, and a rate limiter that did nothing."
+description: "Before running a healthcare platform built with Cursor, I found recursive RLS policies, gaps in tenant isolation and a rate limiter that could only count requests within one process."
 pubDate: "2026-05-08"
+updatedDate: "2026-12-13"
 published: true
 tags: ["nextjs", "security", "architecture", "ai-engineering", "engineering-practices", "software-engineering", "performance", "typescript"]
 ---
@@ -24,13 +25,13 @@ Before opening a terminal, before running the first `npm install`, I just read c
 
 That sounds almost old-fashioned now, but it is how we worked before coding agents existed: read the commit history, the database schema, the API routes, the RLS policies, look for patterns, assumptions, inconsistencies. The hype around "AI can do everything, you don't need engineers anymore" is usually about the doing part: writing code, generating tests, fixing bugs. Maybe that part is on the way to being solved, I cannot predict the future. But the looking part is a different skill, and it is the one that is hardest to delegate. It comes from having seen enough code, enough systems, and enough failures to recognize patterns that are invisible to someone who has not.
 
-### The service role key was leaking in error messages
+### Configuration details in error responses
 
-`SUPABASE_SERVICE_ROLE_KEY` is the equivalent of a database root password: it bypasses every Row Level Security policy you have, and whoever holds it can read, write, or delete any row in any table.
+A request authorized as `service_role` can [bypass Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security#bypassing-row-level-security). That makes the distinction between the name of the environment variable and the value it holds important.
 
-I found it being returned in HTTP response bodies (not in logs, in actual responses) in at least 14 API routes. The pattern was always the same: a configuration check at the start of a handler would find the key missing and return a 500 with the original error message attached, and the Supabase client helpfully included the key reference in that message.
+I found at least 14 API routes that returned configuration errors in HTTP response bodies. When the service role key was missing, the handler returned a 500 with the original error attached, including a reference to `SUPABASE_SERVICE_ROLE_KEY`. Seeing that name in a response tells you something about the configuration. It doesn't establish that the response contained the secret itself.
 
-This is not a mistake that surfaces in a code review. It surfaces in `git log` entries like `fix: improve invite email failure handling and diagnostics`: commits that were doing the right thing (better error messages) without the experience to notice that the error message itself was the vulnerability.
+One commit message reads `fix: improve invite email failure handling and diagnostics`. Better diagnostics make sense. The question I ask in review is which details belong in the server logs and which ones the caller actually needs.
 
 ### RLS was recursively broken
 
@@ -42,13 +43,13 @@ I fixed it once by removing the circular dependency from the schema. It has not 
 
 This is not something you find by running the app. You find it by knowing how PostgreSQL evaluates RLS policies and recognizing that the pattern in front of you violates that evaluation model.
 
-### Rate limiting that did nothing
+### A rate limit per process
 
 There was a rate limiter: a `Map` in memory tracking requests per IP.
 
-On Vercel serverless, each function invocation runs in its own process. Processes do not share memory. The map is empty on every invocation. The rate limiter accepted every request regardless of frequency, because it never saw more than one request from any IP.
+What happens if the same IP sends ten requests and two instances handle five each? Neither counter reaches ten. [Vercel can run multiple requests on one instance](https://vercel.com/docs/fluid-compute), so the map can retain counts between calls. A second instance still has its own map, and when a process exits, its counts disappear.
 
-This is the kind of issue that is invisible in development (where you test with one browser, one IP, no load) and invisible in production monitoring (no errors, no alerts, everything looks fine). It is only visible to someone who has built rate limiting before and knows the constraints of the deployment environment.
+You can test that limiter against a single process and see it reject requests exactly when you expect. That test tells you very little about the limit across the deployment.
 
 ### Multi-tenant isolation with gaps
 
@@ -102,7 +103,7 @@ For the RLS recursion, I did not write another policy variant. I mapped the depe
 
 For multi-tenant isolation, I audited every endpoint against `userCanEditChildAsStaff`, added the missing calls, and created a test suite (`pnpm test:isolation`) that runs against a local Supabase instance and validates that a user from one clinic cannot access data from another. If the isolation breaks, the tests fail. That is different from documenting that isolation should exist.
 
-For the service role key, I audited all 14 routes and removed it from every response body. For rate limiting, I'm replacing the in-memory map with a Redis-backed implementation that actually persists across invocations.
+I audited all 14 routes and removed the service role configuration details from the responses. At the time of writing, I'm replacing the in-memory map with a Redis-backed counter shared by the instances.
 
 I added an `admin_audit_log` table with immutable entries for destructive operations. In a system with children's health data, traceability is not a normal feature, it is a requirement. And I added a dedicated `ADMIN` role, separate from `SUPERVISOR`, with its own middleware and access surface.
 
@@ -110,7 +111,7 @@ I added an `admin_audit_log` table with immutable entries for destructive operat
 
 None of the performance issues were visible in development. They required knowing where to look.
 
-The agenda loaded sessions without pagination. PostgREST has a default limit of 1,000 rows and silently truncates anything beyond that. No error, no warning, just missing data. I implemented a function to fetch in pages until the full range was loaded.
+The agenda loaded sessions without pagination. Once a query hit the 1,000-row limit in this setup, the agenda showed only part of the range. No error, no warning, just missing data. I implemented a function to fetch in pages until the full range was loaded.
 
 Creating a year of recurring sessions (about 52 per child) in a single PostgREST call timed out in production. It worked in development with small seeds. I split it into a function to work with batches, inserting in chunks of 50 sequentially. The insight came from a postmortem: a user who could not save their agenda.
 
@@ -209,7 +210,7 @@ The `docs/specs/` directory grew to over 100 specs during the 28 days, each with
 
 ### Knowing when to revert
 
-The commit history has four `Revert` entries before I joined. Each represents a moment when AI proposed a workaround (use service role in more places to avoid the broken RLS) when the correct answer was to fix the cause. Recognizing the difference between a patch and a fix is engineering judgment, not model output.
+The commit history has four `Revert` entries before I joined. I can't tell from a revert who suggested the original change. What I can evaluate is the workaround. Using the service role in more places might get a request past a broken RLS policy, but it leaves the circular dependency in place.
 
 The skills and the spec workflow do not eliminate this problem entirely. But they reduce it significantly, because the agent is not guessing what you want, it is implementing a plan you already validated. When the implementation diverges from the plan, that is visible. When the plan itself is wrong, the review step is where you catch it, not after the code is merged.
 
@@ -219,11 +220,11 @@ The person who built the platform made decisions that made my work significantly
 
 Cursor helped them choose Supabase, which gave me RLS as a foundation to fix instead of no access control at all. It helped them build real-time features, so the architecture already supported the user experience. And it helped them ship fast enough that there were real users on the product when I arrived, which meant the problems I found were real problems, not hypothetical ones.
 
-The four `Revert` commits in the history are more interesting than they look. They are moments where the AI tried something, it did not work, the builder rolled it back, and tried a different direction. That is not a failure, it is exactly how iterative development works. The difference is that a senior engineer recognizes faster which approaches are patches and which ones are fixes, and skips the iteration cycle on the structural problems.
+Those four reverts also tell me something useful about the process. The builder was willing to roll changes back and try a different direction. That's part of how iterative development works.
 
-What vibecoding is not yet good at is the kind of knowledge that comes from having been burned: knowing that in-memory rate limiting fails on serverless, that RLS policies cannot self-reference without recursion, that PostgREST truncates results silently, or that the framework has a convention the generated code is quietly violating.
+Some mistakes are easy to miss until you've been burned by them. Does that request counter cover every instance? Can a policy trigger itself? What happens when the number of sessions exceeds the API's row limit?
 
-That knowledge is not in the training data for "write me a rate limiter." It is in the experience of having debugged a system where the rate limiter did nothing, and having to explain to someone why their working code was not protecting anything.
+Ask an agent to write a rate limiter and you can get code that works in a single process. You still have to ask where the next request can land.
 
 ## So where does this leave us
 
@@ -232,3 +233,8 @@ What worked was a sequence: a non-developer using AI to build something real at 
 So yes, vibecoding can work. But it needs a reviewer who has seen enough broken systems to read code before running it, recognize a structural problem from a symptom, and know when a workaround is making the actual fix harder. That reviewer does not have to be the person building. In this case it was not. But they have to exist, they have to have real access to the codebase, and they have to look before shipping to production with real users.
 
 Without that, the speed is real and the vulnerabilities are real and there is nobody to catch the difference.
+
+## References
+
+- Supabase. [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security). Product documentation, section on bypassing Row Level Security.
+- Vercel. [Fluid compute](https://vercel.com/docs/fluid-compute). Product documentation, updated August 24, 2026.
