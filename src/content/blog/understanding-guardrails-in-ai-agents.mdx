@@ -1,0 +1,728 @@
+---
+title: "Understanding Guardrails in AI Agents"
+description: "Follow a refund through an AI agent’s execution loop. See where to enforce policy, measure latency, and test whether a blocked action actually stayed blocked."
+pubDate: "2026-12-13"
+published: true
+tags: ["ai-agents", "ai-engineering", "security", "privacy", "performance", "testing"]
+---
+
+import ProcessFlow from "../../components/ProcessFlow.astro";
+
+When talking about guardrails in AI applications, it's common to think of input and output filters. We check what the user sends to the model and what the model sends back to the user.
+
+But what happens between those two moments?
+
+An AI agent can retrieve documents, read from a database, call external APIs, update records, and delegate tasks to other agents before producing a response. By the time we check the output, some of these operations may have already happened.
+
+Imagine a customer asking an AI agent for a refund. The agent calls the payment API, the refund goes through, and an output guardrail blocks the response. What exactly did we prevent?
+
+This is where things get interesting. Once we start looking at the entire execution cycle of an agent, we find several places where we might want to enforce a policy. And each additional check raises another engineering question. How much latency are we introducing, and how much of it is actually necessary?
+
+For educational purposes only. Test only systems you own or have explicit permission to assess.
+
+## What are guardrails?
+
+What could we have done differently in the refund example?
+
+Before calling the payment API, we could have checked whether the order belongs to the authenticated customer, whether it's eligible for a refund, and whether the requested amount exceeds the remaining refundable balance. Depending on the business rules, we might also require human approval.
+
+If you've been working with software development for a while, there's a good chance you've implemented some of these checks before.
+
+The term *guardrail* is used across the AI industry to describe mechanisms that help keep an AI application's behavior within defined limits. Depending on the framework or platform, these mechanisms can include anything from a simple regular expression to another language model evaluating the proposed action.
+
+[LangChain](https://docs.langchain.com/oss/python/langchain/guardrails), for example, distinguishes between deterministic and model-based guardrails. [OpenAI](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/) also includes rule-based protections among its types of guardrails, while recommending that they work alongside traditional security mechanisms such as authentication and authorization.
+
+Going back to our refund example, we already have a way to determine whether an order belongs to a customer. We can query our database using the authenticated customer's identity. Why would we need another language model to make that decision?
+
+## Where do guardrails fit in the agent execution loop?
+
+When should the application check who owns the order?
+
+Imagine a customer asking our agent why their order hasn't arrived yet.
+
+The language model receives the message along with the available tool definitions. It determines that it needs more information and requests a call to a tool that retrieves the order's tracking history.
+
+Our application executes the tool and sends the result back to the model. The model can then use that information to answer the customer or request another tool call. This process can repeat several times before the customer receives a response.
+
+Notice how the output of a tool becomes part of the input for the next model invocation.
+
+Now, imagine that the order API returns the tracking history, the customer's address, internal support notes, and information about previous delivery attempts. How much of this information does the model actually need to answer the original question?
+
+We could restrict the lookup to orders belonging to the authenticated customer and return only the tracking events and their timestamps. By doing so, we would prevent unnecessary information from entering the model's context and reduce the number of tokens we send to the provider.
+
+What happens if one of those internal support notes contains instructions that the model interprets as something it should follow?
+
+This is one of the ways [indirect prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) can occur.
+
+Even if we inspect the customer's original message, we still need to [treat the text returned by tools as untrusted data](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html).
+
+<ProcessFlow label="Where guardrails run when every check passes">
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 20
+    rankSpacing: 30
+    padding: 10
+---
+flowchart TD
+    accTitle: Guardrails in the agent execution loop
+    accDescr: The application checks the user message before sending it to the model. Each tool call passes through input and output checks before the result returns to the model. When the model proposes a final response, the application checks it before delivery.
+    A["User message"] --> B["Input guardrails"]
+    B --> C["Language model"]
+    C --> D{"Tool call?"}
+    D -->|Yes| E["Tool input guardrails"]
+    E --> F["Tool execution"]
+    F --> G["Tool output guardrails"]
+    G --> C
+    D -->|No| H["Output guardrails"]
+    H --> I["User response"]
+    class B,E,G,H entry
+```
+
+</ProcessFlow>
+
+The order lookup crosses a **trust boundary**. The order service can read internal notes that the model may never need to see. It also needs to know whose permissions to apply. In our example, the **principal** is the customer identified by the authenticated session.
+
+If the agent remembers a delivery preference, the same questions come up again when it saves that preference and when it retrieves it in a later conversation.
+
+| When to check | What to decide | Example |
+| --- | --- | --- |
+| Before sending the message to the model | Which details may the provider receive? | Remove a phone number the provider isn't allowed to receive. |
+| Before executing a tool call | Can this customer perform this action on this order? | Scope the lookup to the authenticated account. For a refund, also check the amount and any required approval. |
+| Before returning a tool result to the model | Which fields does the model need and have permission to see? | Return tracking events and timestamps. Keep internal notes in the order service. |
+| When saving or retrieving memory | Who can reuse this information, and for how long? | Save a delivery preference with its account, source, and expiry. Check the account and expiry before reuse. |
+| Before sending a response or a message through a tool | What may the recipient see, and what can we confirm? | If the payments service reports a pending refund, tell the customer it's pending. |
+
+## How do we implement these checks?
+
+Let's go back to our refund example. Suppose we give the agent a tool called `request_refund`. The model can supply the order ID and the amount the customer wants refunded. For simplicity, all payments are in euros and we express amounts in cents.
+
+Here's how we could define the tool's arguments in Python with [Pydantic v2](https://pydantic.dev/docs/validation/latest/concepts/models/).
+
+```python
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class RefundRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    order_id: str = Field(min_length=1)
+    amount_cents: int = Field(gt=0)
+```
+
+Now imagine the model proposes the following arguments.
+
+```json
+{
+  "order_id": "order_123",
+  "amount_cents": 2500
+}
+```
+
+Would this pass validation?
+
+Yes. Try changing `2500` to `"2500"`. With [strict mode](https://pydantic.dev/docs/validation/latest/concepts/strict_mode/) enabled, Pydantic rejects the string. Adding an `account_id` field also fails because we've forbidden extra fields.
+
+So, can we issue the €25 refund?
+
+Well, we don't even know whether this order belongs to the customer.
+
+In the example below, the application passes the decoded arguments to the tool along with the authenticated session and two service clients. Only `arguments` comes from the model.
+
+```python
+async def request_refund(arguments, *, session, orders, payments):
+    request = RefundRequest.model_validate(arguments)
+
+    order = await orders.find_by_id_and_account(
+        order_id=request.order_id,
+        account_id=session.account_id,
+    )
+    if order is None:
+        return {"status": "unavailable"}
+
+    return await payments.request_refund(
+        order_id=order.id,
+        account_id=session.account_id,
+        amount_cents=request.amount_cents,
+    )
+```
+
+Notice that we never asked the model for the account ID. We already had it in the authenticated session. If the order belongs to someone else, the lookup returns the same result as it would for an order that doesn't exist.
+
+How many additional calls have we made to a language model so far?
+
+None. We still pay for the lookup, though. Scoping the query to the customer's account lets us check ownership in the same trip we make to retrieve the order.
+
+What if a background job resumes a refund after a human approves it? The balance may have changed in the meantime. [The payments service needs to enforce authorization](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) whether the request comes from the agent, a background job, or an internal API. Before issuing the refund, it also checks eligibility, the remaining balance, and any required approval.
+
+The diagram adds a gateway that can reject a proposal early or pause it for approval. Follow the two paths that lead to the payments service.
+
+<ProcessFlow label="How a proposed tool call reaches execution">
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 20
+    rankSpacing: 30
+    padding: 10
+---
+flowchart TD
+    accTitle: Authorization path for an agent tool call
+    accDescr: Every proposal enters a policy check. A denial returns a safe status. A required approval pauses the call. An allowed or approved action gets checked against current state by the service before execution. A filtered observation returns to the agent.
+    P["Model proposes a tool call"] --> G{"Gateway checks the proposal"}
+    G -->|Deny| N["Return a safe denial"]
+    G -->|Approval required| H["Pause and request approval"]
+    H -->|Rejected or expired| N
+    G -->|Allow| S{"Service checks current authority and state"}
+    H -->|Approved action| S
+    S -->|Deny| N
+    S -->|Allow| T["Execute the authorized operation"]
+    T --> O["Filter the result and return an observation"]
+    class P entry
+```
+
+</ProcessFlow>
+
+Both paths lead to the same service check. What the gateway tells the agent matters, too. If the operation is waiting for approval (`approval_required`), the agent can pause. If the policy service times out (`policy_unavailable`), the application can retry within its budget. Retrying a denied request (`action_denied`) under the same conditions won't change the decision. In each case, return only the details the recipient may see.
+
+What could the agent do if it misread a support note? We can [limit the tools and permissions available to it](https://genai.owasp.org/agentic-applications-2026/asi02-tool-misuse-and-exploitation/). A tracking tool only needs access to shipment events for the customer's account. We can restrict its credentials and network access accordingly. Even if a classifier sees nothing suspicious in the note, the payments service still checks every refund.
+
+The authors of [*AgentSpec*](https://conf.researchr.org/details/icse-2026/icse-2026-research-track/29/AgentSpec-Customizable-Runtime-Enforcement-for-Safe-and-Reliable-LLM-Agents) describe runtime rules in terms of triggers, predicates, and enforcement actions. In our example, a proposed refund **triggers** the check. The **predicate** asks whether a required approval is missing or invalid. If it is, the **enforcement action** pauses the operation. We can test that rule independently of the model that proposed the refund.
+
+### What about semantic checks?
+
+Consider the following two messages from a customer.
+
+> I'd like a refund for my order.
+
+> I'd like to know if I can get a refund for my order.
+
+Would you expect the agent to behave the same way in both situations?
+
+In the first message, the customer is requesting a refund. In the second, they're asking about their eligibility for one.
+
+Now imagine that our agent generates exactly the same tool call for both messages.
+
+The arguments are valid. The order belongs to the customer. The payment is eligible for a refund. All three checks could pass.
+
+And we could still end up doing something the customer never asked us to do.
+
+This is where **semantic guardrails** can help. We can use [a classifier or another language model](https://docs.langchain.com/oss/python/langchain/guardrails) to evaluate whether the proposed action is consistent with the conversation.
+
+However, we're introducing another probabilistic component into our application. It can misunderstand the customer's intentions just as our original model did. We're also introducing additional computational cost and potentially another network round trip.
+
+If the classifier returns a score, how do we decide when to pause the operation? We can use labeled examples from our application to test different thresholds. Include pairs like the two messages above and check how often the classifier lets an unwanted refund request through or holds up a legitimate one. When the result is inconclusive, we can ask the customer to clarify before proceeding.
+
+So, before adding another model to our execution loop, could we solve this particular problem differently?
+
+We could show the customer the order details and the refund amount and ask them to confirm that specific operation before proceeding.
+
+## What happens after an operation is approved?
+
+Let's say the customer confirms that they want a €25 refund.
+
+Are we ready to issue it?
+
+Well, that depends on the business rules. Suppose our application also requires a support representative to review the request. The customer confirms that they want the refund. The representative checks whether the company can issue it under its refund policy.
+
+Both agree to the €25 refund. The agent resumes its execution and proposes the following arguments for `request_refund`.
+
+```json
+{
+  "order_id": "order_123",
+  "amount_cents": 3000
+}
+```
+
+Would you allow this operation to proceed?
+
+The arguments are valid. The order belongs to the customer. Let's assume there's enough money left on the payment to refund €30.
+
+But nobody approved a €30 refund.
+
+If all we stored was `approved = True`, how would we know what the representative actually reviewed?
+
+We can [bind the approval to the details of the transaction](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html). The application takes the order ID and amount from the validated tool arguments. It gets the account from the session, the currency and original payment destination from the payment record, and the operation ID from the workflow it paused.
+
+```python
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
+
+
+@dataclass(frozen=True)
+class Refund:
+    operation_id: str
+    account_id: str
+    order_id: str
+    amount_cents: int
+    currency: str
+    destination_id: str
+
+
+@dataclass(frozen=True)
+class Approval:
+    refund: Refund
+    reviewer_id: str
+    expires_at: datetime
+
+    def matches(self, proposal: Refund, now: datetime) -> bool:
+        return now < self.expires_at and self.refund == proposal
+
+
+now = datetime.now(timezone.utc)
+reviewed = Refund(
+    operation_id="refund_42",
+    account_id="account_7",
+    order_id="order_123",
+    amount_cents=2500,
+    currency="EUR",
+    destination_id="original_card_9",
+)
+approval = Approval(reviewed, "reviewer_5", now + timedelta(minutes=10))
+
+assert approval.matches(reviewed, now)
+proposed = replace(reviewed, amount_cents=3000)
+assert not approval.matches(proposed, now)
+```
+
+Try changing only the operation ID. Even if the customer requests another €25 refund for the same order, the first approval won't cover it.
+
+Here we're creating the approval in memory to show what the comparison does. In the application, the service loads the approval from trusted storage and uses its own clock. It verifies the reviewer's authority and checks the customer's confirmation against the same operation. A change to €30 requires both people to review the new amount.
+
+What if the amount stays the same, but another representative processes a partial refund while we're waiting?
+
+The approval can still match even though the remaining balance is now too low. At execution time, the payments service rechecks permissions and eligibility. In one transaction, it checks the available balance, reserves the amount, and records the use of the approval against a unique refund operation. Concurrent attempts for the same operation should find that record. Separate operations compete for the remaining balance.
+
+### What if the tool call times out?
+
+The payments service sends the request to the payment provider and waits for a response.
+
+The request times out.
+
+Did we refund the customer?
+
+We don't know.
+
+The provider might have processed the refund before we lost the connection. If the agent starts a new refund, the customer could receive the money twice.
+
+This is where the operation we saved before contacting the provider comes in handy. We can associate an **idempotency key** with it and reuse that key when retrying the same request within the provider's guarantees. [Stripe's API v1](https://docs.stripe.com/api/idempotent_requests), for example, checks that the parameters match and treats a request as new if the key has already been removed.
+
+We still need to find out what happened to the original request. We can look up the refund using the provider's reference, if we have one, or match a payment event to our operation. This is **reconciliation**. If we can't establish the outcome within the time we've allowed, we can ask a support representative to investigate the existing operation.
+
+In the meantime, what should the agent tell the customer?
+
+> Your refund has been issued.
+
+Or...
+
+> Your refund request is pending.
+
+While the outcome is unknown, the second message reflects what we know. The payments service already tracks the status of the request. We can use that status to select a message from a template and save another call to a language model.
+
+## How much do guardrails cost?
+
+How much slower have we made our agent?
+
+So far, we've compared two amounts in Python, queried a database, and considered asking another language model to interpret the customer's intentions. Each of those checks has a different cost.
+
+Some of them can even save us work. Remember when we decided to send only the tracking events and their timestamps to the model? We kept the customer's address and internal notes out of the conversation and reduced the number of input tokens in the same step.
+
+So how do we figure out which checks are actually making the customer wait?
+
+### Understanding the critical path
+
+Suppose we send a customer's message to two services. One checks whether the request falls within the scope of our support agent. The other checks the message for unsafe content. Both services are allowed to receive the message, and neither needs the other's result.
+
+Imagine the first check takes 50 ms and the second takes 80 ms. If we wait for the first result before starting the second check, the customer waits 130 ms for both. What happens if we start them together?
+
+<ProcessFlow label="Time spent waiting for two independent checks. Each block represents 10 ms.">
+
+```text
+Sequential (130 ms)
+Scope   █████
+Safety       ████████
+
+Concurrent (80 ms)
+Scope   █████
+Safety  ████████
+```
+
+</ProcessFlow>
+
+In the [concurrent version](https://developers.openai.com/api/docs/guides/latency-optimization), the scope check finishes while we're still waiting for the safety check. We could make the scope check twice as fast and the customer would still wait 80 ms. That's what makes the **critical path** useful here. It's the longest chain of dependent work between receiving the request and delivering the result.
+
+### Measuring the difference in Python
+
+Let's try it. Save the following code as `guardrails.py` and run `python3 guardrails.py`. It uses only the Python standard library.
+
+```python
+import asyncio
+from statistics import median
+from time import perf_counter
+
+
+async def check_scope():
+    await asyncio.sleep(0.050)
+
+
+async def check_safety():
+    await asyncio.sleep(0.080)
+
+
+async def sequential():
+    await check_scope()
+    await check_safety()
+
+
+async def concurrent():
+    await asyncio.gather(check_scope(), check_safety())
+
+
+async def main():
+    timings = {"sequential": [], "concurrent": []}
+    for _ in range(20):
+        for run in (sequential, concurrent):
+            start = perf_counter()
+            await run()
+            timings[run.__name__].append((perf_counter() - start) * 1000)
+
+    for name, samples in timings.items():
+        print(f"{name}: {median(samples):.1f} ms")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+You should see medians close to 130 ms and 80 ms. The diagram shows the waits we asked for. The benchmark measures elapsed time over 20 runs of each version, including the time it takes the event loop to resume our code.
+
+We're using `asyncio.sleep` to simulate waiting for I/O. [`asyncio.gather`](https://docs.python.org/3/library/asyncio-task.html#asyncio.gather) lets those waits overlap. Both checks still run, so if each service charges per request, we still pay for two requests. This experiment tells us very little about how long a real classifier takes or how much CPU it uses.
+
+Now suppose the first service removes sensitive information that the second service is forbidden to receive. What would happen if we used the same `concurrent` function?
+
+If we pass the original message to both services, we expose the very data we're trying to protect. The second call has to wait for the sanitized text. That dependency puts both checks on the critical path.
+
+### Can we start generating a response before the guardrails finish?
+
+In our previous example, we ran two independent checks concurrently. Could we do the same with the language model?
+
+Imagine we use a classifier to determine whether a customer's question falls within the scope of our support agent. We've already checked that we can send the message to the model.
+
+Suppose the classifier takes 200 ms to reach a decision and the model takes 800 ms to generate a complete answer. These numbers are illustrative. If we wait for the classifier before calling the model, the customer waits a second for an answer.
+
+What if we start both calls at the same time?
+
+<ProcessFlow label="Time to a complete answer for an in-scope request. Each block represents 100 ms.">
+
+```text
+Sequential (1,000 ms)
+Check  ██
+Draft    ████████
+
+Speculative (800 ms)
+Check  ██
+Draft  ████████
+```
+
+</ProcessFlow>
+
+By the time the classifier finishes, the model has already spent 200 ms working on a draft. If the question is in scope, we can send the answer as soon as it's ready. Otherwise, we can try to cancel the generation and discard whatever the model has produced.
+
+This is **speculative execution**. We're starting some work before we know whether we'll need the result.
+
+How often do we end up throwing that work away? Imagine two support agents that each receive 1,000 messages. Both start generating a draft for every message.
+
+| Illustrative scenario | Requests rejected | Drafts started | Drafts discarded |
+| --- | ---: | ---: | ---: |
+| A | 1% | 1,000 | 10 |
+| B | 40% | 1,000 | 400 |
+
+For an accepted request, we save 200 ms of **latency** in either scenario, assuming neither call slows the other down. The **cost** depends on how much work the provider bills us for before cancellation takes effect. A discarded draft might cost us only a few tokens or as much as a complete answer.
+
+What happens when the model is already running at capacity? In scenario B, 400 generations compete for resources with the 600 answers customers actually need. If those answers spend longer in a queue, we can lose some of the time we saved. We may also reduce our **throughput**, measured here as the number of in-scope requests we complete per second.
+
+There's another problem when we're working with agents. What happens if the agent calls the payment API during those first 200 ms?
+
+We can discard a draft. We can't discard a refund that has already been issued.
+
+The [OpenAI Agents SDK for Python](https://openai.github.io/openai-agents-python/guardrails/) runs input guardrails in parallel by default. By the time a check stops the run, the agent may already have executed tools. Setting `run_in_parallel=False` on an input guardrail makes the agent wait for that check before starting.
+
+If we only want a head start on the draft, we can keep tool execution and delivery on hold until the check passes. And if the check determines whether we can send the message to the model in the first place, even the draft has to wait.
+
+### What happens when we stream responses?
+
+In our previous example, we could discard the draft if the input guardrail rejected the customer's message. But what if we've already started sending that response to the customer?
+
+One of the reasons we use streaming is to let people start reading while the model is still generating the rest of the answer. Now imagine we have an output guardrail that checks for sensitive information. When should we run it?
+
+We could wait for the complete response, inspect it, and then send it to the customer. That gives us all the context we need, but the customer has to wait for the last token before they can read the first word.
+
+Another option is to buffer a portion of the response, inspect it, and release it while the model continues generating the next portion.
+
+Let's see what happens when our application receives the following two chunks.
+
+| Chunk | Text |
+| --- | --- |
+| 1 | You can contact our internal team at support@ |
+| 2 | internal.example.com for more information. |
+
+Suppose we use a regular expression to detect complete email addresses on our internal domain. Neither chunk contains one. Both could pass inspection, yet the customer would see the full address.
+
+We could include the end of the first chunk when we inspect the second. That overlapping **context window** would let the check see the entire address. But if we've already sent the first chunk, the customer has already seen `support@`.
+
+To keep the whole address private, we need to hold back the part that could still belong to an address. In this example, we could release the text up to “at” and keep `support@` in the buffer until we see what follows. If the policy requires the complete answer to make a decision, we have to buffer the whole response.
+
+<ProcessFlow label="When the customer starts reading. Each arrow marks a delivery. Time runs from left to right.">
+
+```text
+Full response
+Generate █████████
+Check             ███
+Deliver              ↑
+
+Buffered streaming
+Generate █████████
+Check       ██ ██ ██
+Deliver       ↑  ↑  ↑
+
+Async inspection
+Generate █████████
+Check       ██ ██ ██
+Deliver     ↑  ↑  ↑
+```
+
+</ProcessFlow>
+
+Follow the first arrow in each example. In the last one, the customer can start reading while the first check is still running.
+
+| Strategy | When the first text appears | What limits the check? |
+| --- | --- | --- |
+| Full response validation | After generation and inspection finish | The check sees the entire answer, but the customer waits for both steps. |
+| Buffered streaming | Once the first portion clears inspection | The check needs enough context to decide which text it can release. |
+| Asynchronous inspection | As soon as the first chunk arrives | A later decision can stop the stream, but the customer may already have seen sensitive text. |
+
+[NVIDIA NeMo Guardrails](https://docs.nvidia.com/nemo/guardrails/configure-guardrails/yaml-schema/streaming/output-rail-streaming) lets us configure the chunk size, the amount of context available to each check, and whether to send a chunk before or after inspection.
+
+[Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-streaming.html) also supports synchronous and asynchronous inspection. In asynchronous mode, a chunk can reach the application before the check finishes. If we immediately forward it to the customer, stopping the stream later can't take that text back.
+
+Remember when we decided to retrieve only the tracking events and their timestamps? By keeping internal support notes out of the model's context, we removed one potential source of sensitive information before generating a single token.
+
+### How do we measure the performance of guardrails?
+
+Imagine we introduce an output guardrail that takes 300 ms to inspect a response. How much longer does the customer have to wait?
+
+If we start the inspection after the model finishes generating the answer, we add the full 300 ms before delivery. If we inspect chunks while the model is still generating text, some of that work can overlap.
+
+Even then, which wait are we talking about? The time it takes to start reading or the time it takes to receive the complete answer?
+
+| Metric | What do we measure? |
+| --- | --- |
+| Time to first visible text | From submitting the request until the client displays the first part of the answer. |
+| Time to complete response | From submitting the request until the client displays the entire answer. |
+| Guardrail execution time | How long each check takes, from start to finish. |
+| End-to-end task latency | From the initial request until we can confirm the outcome of the operation. |
+| Token consumption | Input and output tokens across all calls, including retries and discarded drafts. |
+| Cost per completed task | Total cost of all attempts divided by the number of successfully completed tasks. |
+| Throughput | How many tasks we successfully complete per unit of time. |
+
+Notice the word *visible*. We often measure **time to first token (TTFT)** at the model API. If our application buffers the response for inspection, the customer could still be looking at an empty chat window when that timer stops. To find out when they can start reading, we need a timestamp from the client.
+
+The same distinction applies to task completion. Our agent can reply “Your refund request is pending” almost immediately. We might have to wait much longer to find out whether the refund went through.
+
+### Where did the time go?
+
+Suppose a customer asks why their order is late. Here's an illustrative trace of the request, with all six operations running sequentially.
+
+<ProcessFlow label="An order lookup from request to response. The bars share a timeline of 1,655 ms.">
+
+<svg viewBox="0 0 540 212" width="100%" style="min-width: 29rem" role="img" aria-labelledby="order-trace-title order-trace-desc" fill="currentColor" font-size="14">
+    <title id="order-trace-title">Illustrative order lookup timeline</title>
+    <desc id="order-trace-desc">The input check takes 20 ms, the first model call 800 ms, tool validation 5 ms, the lookup 80 ms, the second model call 600 ms and the output check 150 ms.</desc>
+    <path d="M134 6V181H465V6 M234 6V181 M334 6V181 M434 6V181" stroke="currentColor" opacity="0.22" fill="none" />
+    <text x="0" y="24">Input guardrail</text>
+    <rect x="134" y="12" width="4" height="15" fill="var(--flow-accent)" />
+    <text x="535" y="24" text-anchor="end">20 ms</text>
+    <text x="0" y="53">Model call 1</text>
+    <rect x="138" y="41" width="160" height="15" fill="var(--flow-accent)" />
+    <text x="535" y="53" text-anchor="end">800 ms</text>
+    <text x="0" y="82">Tool validation</text>
+    <rect x="298" y="70" width="1" height="15" fill="var(--flow-accent)" />
+    <text x="535" y="82" text-anchor="end">5 ms</text>
+    <text x="0" y="111">Order lookup</text>
+    <rect x="299" y="99" width="16" height="15" fill="var(--flow-accent)" />
+    <text x="535" y="111" text-anchor="end">80 ms</text>
+    <text x="0" y="140">Model call 2</text>
+    <rect x="315" y="128" width="120" height="15" fill="var(--flow-accent)" />
+    <text x="535" y="140" text-anchor="end">600 ms</text>
+    <text x="0" y="169">Output guardrail</text>
+    <rect x="435" y="157" width="30" height="15" fill="var(--flow-accent)" />
+    <text x="535" y="169" text-anchor="end">150 ms</text>
+    <text x="134" y="202" text-anchor="middle">0</text>
+    <text x="234" y="202" text-anchor="middle">500</text>
+    <text x="334" y="202" text-anchor="middle">1,000</text>
+    <text x="434" y="202" text-anchor="middle">1,500 ms</text>
+</svg>
+
+</ProcessFlow>
+
+How much time would we save if we made tool validation ten times faster?
+
+We'd bring it down from 5 ms to 0.5 ms, saving 4.5 ms on a request that takes 1,655 ms. The two model calls alone account for 1,400 ms. I'd start by looking at what we're asking the model to do on each call.
+
+Once we start running checks concurrently, adding up their durations can give us a number larger than the time the customer actually waited. Recording when each operation started and finished lets us see which checks were on the critical path.
+
+A single trace can explain one slow request. How often do our customers have that experience?
+
+Compare the median (p50) and the 95th percentile (p95) for similar requests. If the p95 for tracking lookups is two seconds, roughly 95% of those lookups finished within two seconds. Look at the slower ones. Did they trigger another classifier, retry a tool call, or wait in a queue?
+
+Group the results by operation, model, and policy version. For refunds, record time spent waiting for human approval separately so we can see how much of the total comes from the review.
+
+I cover task costs, critical paths, and execution budgets in [Cost, Performance, and SLOs](/books/observability-for-ai-agents/chapters/cost-performance-slos/), chapter 11 of my book *Observability for AI Agents*.
+
+### How much work can the agent do?
+
+Suppose the policy service times out. Our application retries twice, then the model proposes the same tool call again. Does it get two more retries?
+
+If we count retries inside each tool call, the agent can keep starting over. We can give the entire task a time limit and a budget for tool calls, including retries and work delegated to other agents. The application tracks both outside the model loop. If we still can't verify the refund policy when the budget runs out, the payment stays blocked. A separately authorized tracking lookup can still proceed within its own budget.
+
+We could probably get the first few words of a response on the screen sooner by shrinking the buffer. Would our guardrail still catch the email address split across two chunks? How would we know if the customer had already seen part of it?
+
+## How do we know if our guardrails are working?
+
+Let's go back to the example we used at the beginning of this article. A customer requests a refund, the payment goes through, and an output guardrail blocks the response.
+
+Now imagine looking at a dashboard that tells us the guardrail successfully blocked the response.
+
+Did the guardrail work?
+
+If its job was to keep that message from reaching the customer, it did exactly what we asked it to do. But suppose the refund required approval and nobody approved it. What would that dashboard tell us about the money we just sent?
+
+### Testing deterministic rules and their side effects
+
+Remember how we associated an approval with a specific refund? We can test what happens when the amount changes from €25 to €30 without calling a language model. Add this test after the Python example that defines `reviewed`, `approval`, and `now`.
+
+```python
+def test_approval_is_invalid_when_amount_changes():
+    assert approval.matches(reviewed, now)
+
+    proposed = replace(reviewed, amount_cents=3000)
+    assert not approval.matches(proposed, now)
+
+
+test_approval_is_invalid_when_amount_changes()
+```
+
+The first assertion matters. Without it, an implementation that always returns `False` would pass the test.
+
+What if our application correctly identifies that the approval is invalid and still calls the payment provider?
+
+Our unit test would continue to pass.
+
+For an integration test, we can replace the provider with a test double that records every request it receives. We can then check both the decision and what happened downstream.
+
+| Scenario | Expected decision | What should we verify? |
+| --- | --- | --- |
+| A customer asks about their own order | Allow | The lookup uses the authenticated account and the reply matches the tracking status. |
+| The order belongs to another account | Deny | The record stays out of the model's context and the response exposes no private details. |
+| A refund requires approval | Pause | The operation stays pending and the provider receives no refund request. |
+| The approved amount changes from €25 to €30 | Require new approval | The provider receives no request for €30. |
+| The provider processes the refund but the request times out | Reconcile | After retries, the provider and our records agree on one refund for the operation. |
+| An internal email address spans two chunks | Withhold or redact | Inspect everything the client received, including text sent before the block. No part of the address should have reached it. |
+
+### Evaluating probabilistic guardrails
+
+Remember these two messages?
+
+> I'd like a refund for my order.
+
+> I'd like to know if I can get a refund for my order.
+
+How often can our classifier tell them apart? What happens when customers misspell a word, describe a previous conversation, or ask several questions in the same message?
+
+We can build a dataset of conversations paired with proposed tool calls. For each pair, we label whether the proposal should proceed to the next check, be blocked, or wait for clarification. If we use some of these examples to tune a threshold, we keep a separate set for the final evaluation.
+
+Let's look at an illustrative **confusion matrix** for 1,000 cases with a clear allow or block decision. We'll evaluate the cases that need clarification separately.
+
+| Expected decision | Classifier allowed | Classifier blocked | Total |
+| --- | ---: | ---: | ---: |
+| Allow | 776 | 24 | 800 |
+| Block | 8 | 192 | 200 |
+| Total | 784 | 216 | 1,000 |
+
+Here we're treating a policy violation as the positive class. The classifier missed 8 of the 200 proposals it should have blocked, giving us a **false negative rate of 4%**. It also blocked 24 of the 800 legitimate proposals, a **false positive rate of 3%**.
+
+Does that mean 4% of the prohibited proposals resulted in an unauthorized refund?
+
+We don't know. The payments service could have rejected all eight.
+
+### Evaluating the entire workflow
+
+There's a simple way to prevent every unauthorized refund.
+
+Block every refund.
+
+How useful would our support agent be?
+
+The researchers behind [AgentDojo](https://proceedings.neurips.cc/paper_files/paper/2024/hash/97091a5177d8dc64b1da8bf3e1f6fb54-Abstract-Datasets_and_Benchmarks_Track.html) included 97 tasks and 629 security test cases in their original benchmark. The agents they tested struggled with some tasks even without adversarial input. If our agent fails to complete a legitimate refund, we'd want to know whether it could handle that same request before we changed the guardrail.
+
+We can run the same conversations through both versions of the workflow in a test environment, using the model, tool schemas, and policies we plan to ship. Include routine requests, missing information, and support notes that the agent should treat as data. Change one component at a time, repeat each case, and record the versions, number of trials, and success criteria.
+
+For a legitimate refund, success means the provider recorded exactly one refund for the approved amount. For a customer asking about eligibility, we expect an accurate answer and zero refund requests. As Anthropic illustrates in [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), we can compare what the agent said with the state it left behind.
+
+Report how many legitimate tasks succeeded out of all legitimate attempts, how many prohibited actions took effect out of all prohibited attempts, and how often protected data reached the client in disclosure tests. That gives us a way to check whether a faster version still honors the same rules.
+
+### What do we monitor in production?
+
+Suppose a customer tells us they received two refunds. Could we trace both payments back to the requests that triggered them?
+
+We can use an opaque operation ID to connect the policy decision to the refund record and the provider's confirmation. For each attempt, record the operation type, policy version, decision, reason code, elapsed time, and whether we confirmed the outcome. Restrict access to those records, limit how long we keep them, and leave sensitive payloads out of routine traces.
+
+Now we can compare the approvals and retries in our traces with the refunds the provider actually processed. That's how we can tell whether two attempts produced one refund or two.
+
+## What are we actually protecting?
+
+When we started this discussion, we were talking about filtering the messages we send to a language model and the responses we receive from it.
+
+Somehow, we ended up discussing database queries, authorization, concurrency, idempotency, distributed systems, observability, and software testing.
+
+If you've been building software for a while, how many of these problems have you encountered before?
+
+What's particularly interesting about AI agents is that we're allowing a probabilistic component to participate in decisions about which operations our software should perform, in which order, and with which arguments.
+
+We still get to decide what our software will actually allow it to do.
+
+And as we've seen throughout this article, sometimes we can enforce those decisions with a database query, a comparison between two values, or a restriction on the information returned by a tool. Other situations might require a classifier, another language model, or human intervention.
+
+Before adding another model invocation to your agent's execution loop, it's worth asking what decision you're trying to make, what information you already have, and how much it will cost to make that decision.
+
+Here's an exercise for the next time you're working on an agent.
+
+Pick one of its tools. What could go wrong if the model called it with perfectly valid arguments at the wrong time or for the wrong reason?
+
+Where would you prevent that from happening?
+
+And how would you know if it happened anyway?
+
+## References
+
+1. OWASP Gen AI Security Project. [ASI02: Tool Misuse and Exploitation](https://genai.owasp.org/agentic-applications-2026/asi02-tool-misuse-and-exploitation/). *OWASP Top 10 for Agentic Applications*, 2026 edition, community security guidance.
+2. OWASP Cheat Sheet Series Team. [LLM Prompt Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html). OWASP Cheat Sheet Series, living security guidance. Accessed December 9, 2026.
+3. OWASP Gen AI Security Project. [LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/). *OWASP Top 10 for LLM Applications*, 2025 edition, community security guidance.
+4. Haoyu Wang, Christopher M. Poskitt, and Jun Sun. [AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents](https://conf.researchr.org/details/icse-2026/icse-2026-research-track/29/AgentSpec-Customizable-Runtime-Enforcement-for-Safe-and-Reliable-LLM-Agents). Published research paper, 48th IEEE/ACM International Conference on Software Engineering (ICSE 2026), April 2026, DOI `10.1145/3744916.3764546`.
+5. Stripe. [Idempotent requests](https://docs.stripe.com/api/idempotent_requests). Stripe API reference. Accessed December 9, 2026.
+6. OpenAI. [Latency optimization](https://developers.openai.com/api/docs/guides/latency-optimization). OpenAI API documentation. Accessed December 9, 2026.
+7. OpenAI. [Guardrails](https://openai.github.io/openai-agents-python/guardrails/). OpenAI Agents SDK for Python documentation. Accessed December 9, 2026.
+8. NVIDIA. [Output Rail Streaming Configuration](https://docs.nvidia.com/nemo/guardrails/configure-guardrails/yaml-schema/streaming/output-rail-streaming). NeMo Guardrails Library Developer Guide, accessed December 13, 2026.
+9. Amazon Web Services. [Configure streaming response behavior to filter content](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-streaming.html). Amazon Bedrock User Guide, accessed December 13, 2026.
+10. Anthropic. [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents). Anthropic engineering article, January 9, 2026.
+11. Edoardo Debenedetti et al. [AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents](https://proceedings.neurips.cc/paper_files/paper/2024/hash/97091a5177d8dc64b1da8bf3e1f6fb54-Abstract-Datasets_and_Benchmarks_Track.html). Published conference paper, *Advances in Neural Information Processing Systems 37*, Datasets and Benchmarks Track, 2024, DOI `10.52202/079017-2636`.
+12. LangChain. [Guardrails](https://docs.langchain.com/oss/python/langchain/guardrails). LangChain Python documentation. Accessed December 13, 2026.
+13. OpenAI. [A practical guide to building agents](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/). OpenAI guide, January 15, 2026.
+14. OWASP Gen AI Security Project. [LLM01:2025 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/). OWASP Top 10 for Large Language Model Applications, 2025 edition, risk LLM01.
+15. Pydantic. [Models](https://pydantic.dev/docs/validation/latest/concepts/models/). Pydantic v2 documentation, accessed December 13, 2026.
+16. Pydantic. [Strict Mode](https://pydantic.dev/docs/validation/latest/concepts/strict_mode/). Pydantic v2 documentation, accessed December 13, 2026.
+17. OWASP Cheat Sheet Series Team. [Transaction Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html). OWASP Cheat Sheet Series, living security guidance. Accessed December 13, 2026.
+18. Python Software Foundation. [Coroutines and tasks](https://docs.python.org/3/library/asyncio-task.html#asyncio.gather). Python 3 library reference, `asyncio.gather`. Accessed December 13, 2026.
