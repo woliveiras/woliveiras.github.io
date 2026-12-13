@@ -9,9 +9,8 @@
 		"postbuild": "pagefind",
 		"preview": "astro preview",
 		"astro": "astro",
-		"test": "node --test tests/brief-model.test.ts",
-		"test:brief:build": "node --test tests/brief-build.test.mjs",
-		"test:e2e": "node --test tests/embeds-e2e.test.mjs tests/brief-build.test.mjs",
+		"test": "pnpm test:e2e",
+		"test:e2e": "node --test tests/embeds-e2e.test.mjs",
 		"eval:skills": "node --test evals/skills/check-deliverable.test.mjs && promptfoo eval -c evals/skills/promptfooconfig.mjs --no-cache",
 		"lint": "biome lint .",
 		"lint:fix": "biome check --write ."

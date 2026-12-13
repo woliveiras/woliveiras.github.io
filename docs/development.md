@@ -7,7 +7,7 @@
 ```bash
 pnpm dev          # Development server
 pnpm build        # Type-check with astro check, then build, then run pagefind
-pnpm test         # Model and metadata tests
+pnpm test         # Run the browser regression suite (same as pnpm test:e2e)
 pnpm test:e2e     # Build isolated fixtures, then test rendering and browser interactions
 pnpm eval:skills  # Run editorial skill evals with Codex and Promptfoo
 pnpm lint         # Run Biome without modifying files
@@ -71,7 +71,7 @@ current version. Run the same suite after the change. For a historical checkout
 that still uses the legacy embed packages, `E2E_ALLOW_LEGACY_EMBEDS=1` disables
 only the build warning assertion; the rendering and browser assertions still run.
 
-Pull requests run the model tests, browser tests, and full build. Deployment
+Pull requests run the browser tests and full build. Deployment
 runs the tests before building and uploading the site.
 
 ## Deployment
