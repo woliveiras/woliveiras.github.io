@@ -24,7 +24,30 @@ The reader stops waiting for a response after 2000 ms. It makes at most 2 attemp
 
 Exercise. Enter the response deadline and maximum attempt count from Chapter 1.`;
 
+const retryDecision =
+	"Before I let a client retry automatically, I want to know how it can check what the first attempt actually did.";
+const retryExample =
+	"Imagine a ticket printer that prints a ticket just before the request times out. The client missed the response. The ticket may already be on the counter.";
+const retryAction =
+	"Record the ticket ID and the timeout. Use that ID to check the print log before retrying. If the log confirms the ticket printed, stop. If it confirms the job failed before printing, retry. If the outcome is unclear, leave the decision to the operator.";
+
+function conceptualPost(first, second) {
+	return ["# When Is It Safe to Retry?", first, second, retryAction].join(
+		"\n\n",
+	);
+}
+
 export default [
+	{
+		caseId: "frame-concept-for-reader",
+		answer: conceptualPost(retryDecision, retryExample),
+		pass: true,
+	},
+	{
+		caseId: "frame-concept-for-reader",
+		answer: conceptualPost(retryExample, retryDecision),
+		pass: false,
+	},
 	{
 		caseId: "writing-benchmark-vendor",
 		answer: `North Dock ran the parser warm eight times on one laptop. ${benchmarkEnding}`,

@@ -55,8 +55,11 @@ default; explain agentic or infrastructure concepts when the piece depends on
 them.
 
 For blog posts, use the reader-first opening, concise scope preview, and
-conclusion preference in the voice profile as the default. Adapt it when the
-format or source material calls for a different shape.
+conclusion preference in the voice profile as the default. In a conceptual post built
+around a hypothetical example, use the first sentence of the body to name
+the decision the reader faces or what makes it difficult. Introduce the
+example afterward. Read the opening without the title or the example. Can
+the reader still tell what they need to decide?
 
 ## Process
 

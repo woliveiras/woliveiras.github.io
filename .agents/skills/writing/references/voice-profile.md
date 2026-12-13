@@ -164,7 +164,10 @@ qualification, or honest reaction. Delete decorative asides.
 
 ### Conceptual explainer
 
-- Begin with the engineering problem that makes the concept necessary.
+- If the example is hypothetical, first give readers the engineering decision
+  in terms they can apply to their own work. Then show how the example
+  complicates that decision. An observed result or incident can lead when
+  it already makes the stakes clear.
 - Introduce terminology after the reader has a reason to care about it.
 - Use one realistic scenario to make the model concrete.
 - Explain trade-offs and state where the idea should or should not be used.

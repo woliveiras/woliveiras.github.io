@@ -9,8 +9,10 @@
 
 ## Reader value
 
-- Opening states the reader problem, thesis, or concrete case without generic
+- Opening states the reader problem, thesis, or observed result without generic
   context-setting
+- In a conceptual post, the prose before a hypothetical example makes the
+  decision or tension clear even when the title is hidden
 - Structure matches the text's actual purpose
 - Commands include files, paths, placeholders, and expected results
 - Examples are reproducible or explicitly illustrative
