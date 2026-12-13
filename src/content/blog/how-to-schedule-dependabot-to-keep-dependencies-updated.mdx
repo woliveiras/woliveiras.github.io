@@ -2,6 +2,7 @@
 title: "How to schedule Dependabot checks to keep our dependencies updated"
 description: "Scheduling Dependabot checks to keep GitHub Actions, NPM and Docker updated"
 pubDate: "Mar 23 2025"
+updatedDate: "2026-12-13"
 published: true
 tags:
   [
@@ -11,9 +12,9 @@ tags:
   ]
 ---
 
-We can enable the Dependabot versions to check our GitHub repositories for outdated dependencies by adding a `dependabot.yml` file in each repository's `.github` folder. We can also create a global .github folder for our organization or our GitHub user by creating a new repository with this name (".github") and adding the dependabot.yml.
+To [enable Dependabot version updates](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates), commit `.github/dependabot.yml` to the default branch of each repository you want to monitor. You can keep a template in a shared repository, but you still need the configuration in each project.
 
-I strongly recommend you use a **service account** instead of your user to be the **assignee** of the Dependabot pull requests if you're setting it in your company repositories.
+Replace the example assignee with a GitHub username that can be assigned pull requests in your repository.
 
 In this example, I'm updating the dependencies for GitHub Actions, NPM, and Docker.
 
@@ -29,10 +30,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
       time: "08:00"
       timezone: "Europe/Madrid"
     assignees:
-      - "YOUR_USER or a SERVICE_ACCOUNT"
+      - "YOUR_GITHUB_USERNAME"
     commit-message:
       prefix: "chore(deps): update actions"
 
@@ -46,9 +48,9 @@ updates:
       time: "08:00"
       timezone: "Europe/Madrid"
     assignees:
-      - "YOUR_USER or a SERVICE_ACCOUNT"
+      - "YOUR_GITHUB_USERNAME"
     commit-message:
-      prefix: "chores(deps): update npm packages"
+      prefix: "chore(deps): update npm packages"
 
   # Enable version updates for Docker
   - package-ecosystem: "docker"
@@ -60,12 +62,12 @@ updates:
       time: "08:00"
       timezone: "Europe/Madrid"
     assignees:
-      - "YOUR_USER or a SERVICE_ACCOUNT"
+      - "YOUR_GITHUB_USERNAME"
     commit-message:
-      prefix: "chores(deps): update Docker deps"
+      prefix: "chore(deps): update Docker deps"
 ```
 
-Take attention to your timezone in the settings in the line:
+All three checks are scheduled for Monday at 08:00 in Madrid. Change the time zone if your team works elsewhere.
 
 ```yml title="dependabot.yml"
 timezone: "Europe/Madrid"
@@ -75,12 +77,12 @@ In this example, in the commit message, I'm using the [conventional commits](htt
 
 ```yml
 commit-message:
-  prefix: "chores(deps): update npm packages"
+  prefix: "chore(deps): update npm packages"
 ```
 
 We can also **ignore some dependencies** by adding the `ignore` key.
 
-```yml title="dependabot.yml" ins={32, 35, 37, 38}
+```yml title="dependabot.yml" ins={33-39}
 # https://docs.github.com/en/github/administering-a-repository/configuration-options-for-dependency-updates
 
 version: 2
@@ -92,10 +94,11 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+      day: 'monday'
       time: '08:00'
       timezone: 'Europe/Madrid'
     assignees:
-      - 'YOUR_USER or a SERVICE_ACCOUNT'
+      - 'YOUR_GITHUB_USERNAME'
     commit-message:
       prefix: 'chore(deps): update actions'
 
@@ -109,16 +112,16 @@ updates:
       time: '08:00'
       timezone: 'Europe/Madrid'
     assignees:
-      - 'YOUR_USER or a SERVICE_ACCOUNT'
+      - 'YOUR_GITHUB_USERNAME'
     commit-message:
-      prefix: 'chores(deps): update npm packages'
-    ignore: // [!code highlight]
+      prefix: 'chore(deps): update npm packages'
+    ignore:
       # Ignore updates to packages that start with 'react'
       # Wildcards match zero or more arbitrary characters
-      - dependency-name: "react*" // [!code highlight]
+      - dependency-name: "react*"
       # For all packages, ignore all patch updates
-      - dependency-name: "*" // [!code highlight]
-        update-types: ["version-update:semver-patch"] // [!code highlight]
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch"]
 
  # Enable version updates for Docker
   - package-ecosystem: "docker"
@@ -130,15 +133,15 @@ updates:
       time: '08:00'
       timezone: 'Europe/Madrid'
     assignees:
-      - 'YOUR_USER or a SERVICE_ACCOUNT'
+      - 'YOUR_GITHUB_USERNAME'
     commit-message:
-      prefix: 'chores(deps): update Docker deps'
+      prefix: 'chore(deps): update Docker deps'
 ```
 
 ## References
 
 [GitHub - Configuring Dependabot version updates](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates)
 
-[GitHub- Controlling which dependencies are updated by Dependabot](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/controlling-dependencies-updated)
+[GitHub - Controlling which dependencies are updated by Dependabot](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/controlling-dependencies-updated)
 
 [woliveiras/.github](https://github.com/woliveiras/.github)
