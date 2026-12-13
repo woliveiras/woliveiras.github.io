@@ -1,14 +1,15 @@
 ---
 title: "Using Sentry MCP to Identify and Prioritize High-Impact Issues"
-description: "How I used the Sentry Model Context Protocol (MCP) integration with a data-driven scoring framework to cut Sentry noise by 90-96% and fix what actually matters first."
+description: "How I used Sentry MCP to rank four issues, why a warning came first and how to check whether the fixes reduced event volume."
 pubDate: "2026-04-30"
+updatedDate: "2026-12-13"
 published: true
 tags: ["ai-agents", "ai-engineering", "engineering-practices", "automation", "software-engineering"]
 ---
 
 Triaging Sentry issues is a deceptively hard problem. When you open the dashboard and see around 400 unresolved events spread across a dozen issues, the instinct is to start with the one that looks scariest. But "looks scariest" is not a strategy. It's a feeling, and feelings don't scale.
 
-In this post I'll walk through how I used the **Sentry MCP** (Model Context Protocol) integration with a structured, data-driven scoring framework to identify, rank, and fix the four highest-impact issues in our production systems, cutting the daily event volume from ~400 to a projected 20-40 events (90-96% reduction).
+I used **Sentry MCP** (Model Context Protocol) to investigate four issues and decide which one to fix first. I projected a drop from roughly 400 events a day to 20–40 across the dashboard, about 90–95%. Here’s how I ranked the issues and what I planned to check after deployment.
 
 I'll share in this post my personal experience on a real case. The specific numbers and details are anonymized, but the process and framework are exactly what I used. You can apply the same approach to your Sentry data today.
 
@@ -27,7 +28,7 @@ The tools I used in this analysis was the following Sentry MCP endpoints (I didn
 
 The query I ran to start (same here, I customized it in the prompt):
 
-```
+```text
 Query:         is:unresolved lastSeen:-24h
 Sort:          freq (by event frequency)
 Time range:    24-hour production window
@@ -50,7 +51,7 @@ Frequency matters. But frequency alone is not enough.
 
 I evaluated each of the top 10 issues using a **5-factor weighted scoring matrix**:
 
-```
+```text
 Score = (Frequency × 0.40) + (Severity × 0.25) + (Complexity × 0.20) + (UserImpact × 0.10) + (BlastRadius × 0.05)
 ```
 
@@ -60,11 +61,11 @@ Each factor is scored 0–10. Let me explain why each weight is what it is.
 
 This is the biggest lever because high-volume events create a feedback loop problem: when 215 events a day are noise, you can't see the 68 real errors hiding behind them. Fixing the noise first is not about ignoring real problems; it's about making real problems visible.
 
-Higher frequency also means faster validation. If a fix works, the daily count drops within hours. There's no ambiguity.
+A high event count also gives you more chances to check a fix. Compare similar traffic levels before and after deployment.
 
 **Why not higher, like 50%?**
 
-Because then a massive CSS warning would always beat a low-frequency critical blocker. Frequency needs to be balanced with "does it actually matter?"
+At 50%, a frequent CSS warning can outweigh a rare blocker. Before scoring anything, check whether a user is stuck and needs help now.
 
 ### Severity: 25%
 
@@ -102,14 +103,14 @@ How many files does the fix touch? Does it affect a shared core module or an iso
 
 ## Scoring the Top Issues
 
-Here's what the actual numbers looked like for the four issues I selected:
+Here are the ratings for the four issues I selected. To reproduce the scores, use the five ratings in each row. The prompt later in the article scales frequency against the largest count in a new batch, so it gives different frequency ratings from these.
 
 | Issue | Frequency | Severity | Complexity | UserImpact | BlastRadius | **Score** | **Rank** |
 |-------|-----------|----------|------------|------------|-------------|-----------|----------|
-| **Issue A** (215 events, warning noise) | 9.5 | 3.0 | 9.5 | 7.0 | 8.0 | **7.42** | 🥇 1st |
-| **Issue B** (68 events, geometry error) | 5.5 | 9.0 | 5.0 | 9.0 | 6.0 | **6.65** | 🥈 2nd |
-| **Issue C** (61 events, sort crash) | 5.0 | 9.0 | 8.0 | 5.0 | 8.0 | **6.35** | 🥉 3rd |
-| **Issue D** (14 events, lifecycle crash) | 1.5 | 9.0 | 8.0 | 3.0 | 7.0 | **4.95** | 4th |
+| **Issue A** (215 events, warning noise) | 9.5 | 3.0 | 9.5 | 7.0 | 8.0 | **7.55** | 🥇 1st |
+| **Issue C** (61 events, sort crash) | 5.0 | 9.0 | 8.0 | 5.0 | 8.0 | **6.75** | 🥈 2nd |
+| **Issue B** (68 events, geometry error) | 5.5 | 9.0 | 5.0 | 9.0 | 6.0 | **6.65** | 🥉 3rd |
+| **Issue D** (14 events, lifecycle crash) | 1.5 | 9.0 | 8.0 | 3.0 | 7.0 | **5.10** | 4th |
 
 The most interesting result: **Issue A is ranked #1 despite being "just" a warning**.
 
@@ -119,14 +120,14 @@ Let me justify that.
 
 Issue A was a Sentry warning, not an error. It had zero functional impact on users. Maps rendered fine, navigation worked, nothing was blocked.
 
-But it was firing **215 times a day** across multiple regions. That single issue represented **~40% of total production Sentry volume**.
+But it fired **215 times in 24 hours** across multiple regions. That’s about 60% of the 358 events from these four issues.
 
-When your dashboard is ~40% noise, you're effectively operating blind. You start ignoring things. You miss the next critical issue because it looks like another spike in a noisy feed. And, also, we pay Sentry. The warning wasn't a user problem; it was a monitoring problem.
+When the same warning keeps showing up, you start ignoring it. You can miss a spike in a real error. And we pay Sentry to process those events.
 
 Fixing it first was the right call because:
 
-1. **Zero regression risk.** The fix is a guard condition (`if (!storeId || storeId === 'undefined') return`). No behavioral change for valid states.
-2. **Immediate ROI.** One deployment drops daily event count by ~40%.
+1. **Small change.** The guard condition (`if (!storeId || storeId === 'undefined') return`) leaves valid IDs alone. Check that the skipped requests really are invalid.
+2. **Volume.** That one guard could remove up to 215 events a day at the traffic level in the sample.
 3. **Unlocks visibility for the others.** After fixing the noise, Issues B, C, and D become clearly visible without the background static.
 
 This is the core insight behind prioritizing noise over real errors in phase 1: **noise reduction is a prerequisite for accurate triage.**
@@ -136,7 +137,7 @@ This is the core insight behind prioritizing noise over real errors in phase 1: 
 Before committing to this framework, I tested it against extreme cases to make sure the scores made intuitive sense.
 
 **Test Case A: Massive CSS warning (trivial fix)**
-```
+```text
 500 events of a pure CSS console warning, 1-line fix
 Score = (10 × 0.40) + (2 × 0.25) + (9 × 0.20) + (8 × 0.10) + (9 × 0.05)
       = 4.0 + 0.5 + 1.8 + 0.8 + 0.45 = 7.55 ✅ HIGH
@@ -144,7 +145,7 @@ Score = (10 × 0.40) + (2 × 0.25) + (9 × 0.20) + (8 × 0.10) + (9 × 0.05)
 Expected: Fix it immediately. It's destroying signal. ✅
 
 **Test Case B: Rare critical blocker (large refactor)**
-```
+```text
 2 events of a full workflow crash, 50-line refactor required
 Score = (2 × 0.40) + (10 × 0.25) + (3 × 0.20) + (3 × 0.10) + (3 × 0.05)
       = 0.8 + 2.5 + 0.6 + 0.3 + 0.15 = 4.35 ✅ LOW
@@ -155,30 +156,27 @@ The extreme cases produced sensible results. The framework wasn't optimizing for
 
 ## Why Alternative Approaches Would Have Failed
 
-**If I had used severity-first (90% weight):**
+**What if I sorted by severity alone?**
 
-Issue D (14 events, lifecycle crash) would rank #1. But 14 events in 24 hours is a manageable edge case. Fixing it while 215 events of noise pile up every day would be the wrong order, and the dashboard stays broken.
+B, C and D all scored 9 for severity. That leaves me with a tie between issues firing 68, 61 and 14 times a day.
 
 **If I had used frequency-only (100% weight):**
 
-Everything in the right order, but no distinction between "warning" and "error." A CSS warning with 100 events would rank identically to a user-blocking crash with 100 events. That's not useful.
+A would still come first, but B would move ahead of C. Frequency alone gives a warning and a user-blocking crash the same priority when both fire 100 times.
 
 **The hybrid approach wins** because it captures all the dimensions that matter operationally: how often, how bad, how safe to fix, how many users, how isolated.
 
 ## What the Data Looked Like
 
-After running the Sentry MCP queries, here's the event volume breakdown across the top issues:
+Here’s how the 358 events split across the four issues in the same 24-hour window.
 
-```
-Issue A: ████████████████████████████████████████  215 events  (40%)
-Issue B: █████████████                              68 events  (13%)
-Issue C: ███████████                                61 events  (11%)
-Issue D: ███                                        14 events   (3%)
-───────────────────────────────────────────────────────────────────
-Total:                                   358 events  (95% of volume)
-```
-
-These four issues accounted for 95% of all unresolved production event volume in a 24-hour window. The remaining 5% were isolated one-off events that didn't meet the selection criteria.
+| Issue | Events | Share of these four issues |
+| --- | ---: | ---: |
+| A | 215 | 60.1% |
+| B | 68 | 19.0% |
+| C | 61 | 17.0% |
+| D | 14 | 3.9% |
+| Total | 358 | 100% |
 
 The temporal patterns were also telling:
 
@@ -199,9 +197,9 @@ One thing that convinced me to prioritize this work: projecting the 24-hour base
 | Issue D | 14 | ~98 | ~420 |
 | **TOTAL** | **358** | **~2,506** | **~10,740** |
 
-~10,740 noise events per month if left unaddressed. Every one of those is an alert that could be hiding something real.
+At the same rate, that’s about 10,740 events in 30 days, including both warnings and errors.
 
-Post-fix projection (90–96% reduction): **15–35 events/day**, down from 358.
+For these four issues alone, I projected **15–35 events a day** after the fixes, down from 358. That’s a reduction of roughly 90–96%.
 
 ## Post-Deployment Monitoring
 
@@ -218,9 +216,9 @@ If any issue stays above the acceptable floor after 48 hours, the fix is incompl
 
 ## The Prompt You Can Use Today
 
-If you have the Sentry MCP configured in your AI assistant, here's the prompt I used (and refined) to run this entire analysis. Paste it as-is and it will collect the data, apply the scoring formula, and give you a ranked action plan.
+Here’s the prompt I used and refined. Check the ratings against the stack traces and the code before you decide what to fix.
 
-```
+```text
 You are a Sentry triage assistant with access to the Sentry MCP tools.
 
 Step 1 — Collect data
@@ -272,7 +270,7 @@ A few things worth customizing for your context:
 - **Adjust the Complexity scale** if your team has different risk tolerance. If you can deploy multiple times per day with good rollback tooling, you might weight complexity at 10% and user impact at 20%.
 - **Add a step 0** to specify which Sentry project or environment you want to analyze (`project:your-project environment:production`).
 
-The prompt is designed to be deterministic: given the same Sentry data, two runs should produce the same ranking. That's the point of the formula.
+The formula gives the same score for the same five inputs. Two runs can still disagree about the complexity of a fix or how many users it affects. Keep the ratings with the ranking so you can explain a decision later.
 
 ## Key Takeaways
 
@@ -288,13 +286,13 @@ What I usually do when starting a new triage cycle: sort by frequency first to g
 
 **On noise vs. errors:**
 
-Fixing noise before fixing errors is counterintuitive. It feels like you're ignoring real problems. But if your dashboard is 40% noise, you're already operating on a degraded signal. Phase 1 is about regaining visibility. Phase 2 is about using that visibility to fix real things.
+Fixing noise before fixing errors feels counterintuitive. In this case, clearing the warning made it easier to focus on the three errors.
 
 ## Conclusion
 
 Using the Sentry MCP turned a 2-hour manual triage process into a 20-minute automated analysis. The scoring framework turned "gut feeling about what to fix first" into a defensible, reproducible decision.
 
-The result on the real case: 4 PRs, ~61 total lines of change, projected 90-96% reduction in daily Sentry volume.
+The work came to four PRs and about 61 lines of changes. The drop in daily events was a projection. To check it, compare the counts for each issue after deployment with the thresholds above.
 
 ## References
 
