@@ -385,7 +385,7 @@ Before enabling a sampling or cardinality policy, answer these questions:
 9. Where are dropped, refused, truncated, overflowed, and retried telemetry reported?
 10. Which owner responds when the telemetry budget is exceeded?
 
-Chapter 23 tests these properties under malformed telemetry, sustained load, late spans, and backend outages. Chapter 24 turns the pipeline's self-telemetry into operational dashboards and alerts.
+Start with the export smoke test in Chapter 23. In an isolated pipeline, repeat it with malformed telemetry, sustained load, late spans and a backend outage. Record which spans arrive, which get dropped and whether the queue drains after recovery. The smoke test alone only exercises the healthy path. Chapter 24 turns the pipeline's self-telemetry into operational dashboards and alerts.
 
 ## References
 

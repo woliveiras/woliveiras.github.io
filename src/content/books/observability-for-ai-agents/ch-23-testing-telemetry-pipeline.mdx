@@ -9,7 +9,7 @@ order: 23
 
 Telemetry is production code. In our application so far, the agent can run, create traces, attach sessions and users, record scores, use managed prompts, and run dataset experiments. That is useful, but it is still easy to break with a normal refactor.
 
-This chapter creates regression tests for the telemetry contract. The goal is not to test Langfuse itself. The goal is to protect the behavior our application depends on: parent-child span shape, bounded attributes, privacy defaults, Langfuse correlation fields, score names, and the dataset runner.
+You’ll test the shape of the graph trace, the privacy defaults, the Langfuse correlation fields and the score contracts. Then you’ll send a trace through the Collector. Run the dataset experiment from Chapter 22 separately.
 
 ## What we will change
 
@@ -310,10 +310,10 @@ Expected result:
 
 ```txt
 .......                                                                                [100%]
-7 passed in 0.61s
+7 passed
 ```
 
-The seven tests come from one graph structure test, two privacy tests, one Langfuse context test, and three score contract tests. Now the test suite fails when telemetry parentage, privacy defaults, Langfuse context, or score contracts drift. This kind of regression test is the only way to protect the telemetry pipeline from accidental breakage.
+Count one graph test, two privacy tests, one Langfuse context test and three score tests. The graph test replaces the prompt lookup and model call. You can break the live export path and still pass all seven tests. That’s why the next check starts in the application and ends in Langfuse.
 
 ## Validating the Collector configuration and end-to-end path
 
