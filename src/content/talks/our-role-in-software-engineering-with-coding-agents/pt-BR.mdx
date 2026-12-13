@@ -45,12 +45,12 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>Gerar código ficou barato.</h2>
-  <p class="label">O que ficou caro:</p>
+  <h2>Gerar código ficou barato</h2>
+  <p class="label">Onde a gente ainda precisa decidir</p>
   <ul>
     <li>decidir o que construir</li>
     <li>definir o que é certo</li>
-    <li>desenhar sistemas que aguentam código abundante</li>
+    <li>projetar sistemas que suportem mais mudanças</li>
     <li>verificar o que chega à produção</li>
     <li>construir o sistema em que os agentes trabalham</li>
   </ul>
@@ -69,7 +69,7 @@ import { benchmarkData } from "./benchmarks";
     </div>
     <div class="pair">
       <strong>26% mais tarefas por semana</strong>
-      <p>Autocompletar, em três experimentos de campo com 4.867 desenvolvedores.</p>
+      <p>Três experimentos de campo com 4.867 desenvolvedores usaram ferramentas de autocompletar código.</p>
     </div>
   </div>
   <p class="source">Fontes: <TalkReferencesLink sourceId="r26">METR (2025), Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity</TalkReferencesLink> · <TalkReferencesLink sourceId="r25">Cui et al. (2026), The Effects of Generative AI on High-Skilled Work</TalkReferencesLink></p>
@@ -91,7 +91,7 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Fonte: <TalkReferencesLink sourceId="r24">DORA (2025), State of AI-assisted Software Development</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Mensagem: o agente não conserta o processo; ele aumenta o que já existe.</p>
+    <p>Se a revisão já está atrasada, o que acontece quando o agente abre mais dez PRs?</p>
     <p>Evidência: DORA 2025 descreve a IA como amplificadora das capacidades e fragilidades que a organização já tem [R24].</p>
     <p>Refs: R24.</p>
   </aside>
@@ -120,7 +120,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>Até o placar falha</h2>
+  <h2>Quando o benchmark erra</h2>
   <p class="label">Auditoria da OpenAI no SWE-bench Verified</p>
   <p class="stat">82 de 138</p>
   <p>problemas auditados tinham falhas no enunciado ou nos testes (59,4%).</p>
@@ -135,9 +135,9 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>O que não mudou</h2>
+  <h2>Quem responde pelo resultado?</h2>
   <ul class="lines">
-    <li>quem decide o que entra</li>
+    <li>quem decide se o PR pode entrar</li>
     <li>quem responde pelo que foi para produção</li>
     <li>quem atende o incidente</li>
   </ul>
@@ -315,7 +315,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>O agente é modelo mais ambiente</h2>
+  <h2>Um agente combina um modelo e um ambiente</h2>
   <div class="environment">
     <p class="core">Modelo</p>
     <span class="operator" aria-hidden="true">+</span>
@@ -345,7 +345,7 @@ import { benchmarkData } from "./benchmarks";
       <h3>O que entra</h3>
       <ul>
         <li>issue aprovada</li>
-        <li>revisão de partida</li>
+        <li>commit inicial</li>
         <li>contrato</li>
         <li>comando de teste</li>
         <li>exemplo pequeno</li>
@@ -354,7 +354,7 @@ import { benchmarkData } from "./benchmarks";
       </ul>
     </div>
     <div>
-      <h3>Durável × transitório</h3>
+      <h3>O que fica e o que perde a validade</h3>
       <div class="pair">
         <strong>durável</strong>
         <p>contratos, comandos</p>
@@ -371,7 +371,7 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Fontes: <TalkReferencesLink sourceId="r20">Spotify Engineering (2025), Background Coding Agents: Context Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026), Harness engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="v01">Lauren Tan, AI Engineer (2026), All Code Is Slop (Except Mine)</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Mensagem: uma referência atual e localizada vale mais que despejar a base de conhecimento. Para trabalho longo, guardar em estado versionado a revisão de partida, a última verificação, o que falta e por que parou.</p>
+    <p>Mostre ao agente onde está a regra da exportação. Em uma tarefa longa, registre o commit inicial, a última verificação, o que falta fazer e por que a execução parou.</p>
     <p>Evidência:</p>
     <p>- o Spotify relata falhas por contexto amplo demais e por seleção estreita de arquivos [R20, R22];</p>
     <p>- caso de praticante: no Grok Bot, um comentário de revisão que se repete vira mudança de API (o erro fica difícil de escrever) ou checagem que pega o erro e diz como corrigir. Exemplos: useEffect proibido no código de produto; código do processo principal e da interface do Electron em pastas separadas, com lint impedindo imports entre elas [V01, 5:00–9:40];</p>
@@ -382,7 +382,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>Ferramentas e interface</h2>
+  <h2>Ferramentas e interfaces</h2>
   <div class="columns">
     <div class="pair">
       <strong>dependência ausente</strong>
@@ -440,18 +440,18 @@ import { benchmarkData } from "./benchmarks";
         <li>editar numa cópia isolada</li>
         <li>propor PR</li>
         <li>preparar release</li>
-        <li>agir em produção com aprovação do dono</li>
+        <li>agir em produção com aprovação do responsável</li>
       </ol>
     </div>
     <div>
-      <h3>Por onde a tarefa passa</h3>
+      <h3>Estados da tarefa</h3>
       <ol>
-        <li>proposto</li>
-        <li>autorizado</li>
+        <li>proposta</li>
+        <li>autorizada</li>
         <li>em execução</li>
         <li>aguardando evidência</li>
-        <li>pronto para revisão</li>
-        <li>aceito</li>
+        <li>pronta para revisão</li>
+        <li>aceita</li>
       </ol>
     </div>
   </div>
@@ -461,7 +461,7 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Fontes: <TalkReferencesLink sourceId="r09">Schluntz e Zhang, Anthropic (2024), Building effective agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r37">OWASP (2026), Top 10 for Agentic Applications</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Mensagem: a forma de colaboração se escolhe pelo tipo de tarefa, e os limites ficam fora do texto do prompt.</p>
+    <p>Quem pode autorizar o deploy? Confira essa permissão no ambiente em que o agente trabalha.</p>
     <p>Evidência:</p>
     <p>- de assistência interativa a automação determinística [R09, R23];</p>
     <p>- orçamento de tempo, chamadas ou custo e condição de parada, por exemplo devolver à pessoa depois de duas tentativas com a mesma falha [R20, R41];</p>
@@ -490,7 +490,7 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <div class="signal">
     <p class="label">Sinal de que está bom</p>
-    <p>A vazão sobe sem subir a instabilidade nem a fila de revisão.</p>
+    <p>A equipe entrega mais sem aumentar a instabilidade nem a fila de revisão.</p>
   </div>
   <p class="source">Fontes: <TalkReferencesLink sourceId="r41">Anthropic (2026), Demystifying evals for AI agents</TalkReferencesLink> · <TalkReferencesLink sourceId="r57">Díaz-Villegas et al. (2026), Design Problems, Decisions, and Evidence in Agentic Software Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r30">DORA, Software delivery performance metrics</TalkReferencesLink> · <TalkReferencesLink sourceId="v01">Lauren Tan, AI Engineer (2026), All Code Is Slop (Except Mine)</TalkReferencesLink></p>
   <aside class="notes">
@@ -501,7 +501,7 @@ import { benchmarkData } from "./benchmarks";
     <p>- só 19,8% dos registros de avaliação em 94 estudos atribuíram evidência a uma decisão de projeto individual [R57];</p>
     <p>- tarefas aceitas ÷ tarefas atribuídas, minutos humanos incluindo revisão e resgate, fila de revisão e as métricas DORA [R27, R30];</p>
     <p>- caso de praticante: o time do Grok Bot relata 11.000 PRs para produção em um mês e cerca de 0,5% revertidos, acompanhados de comparações de inicialização, digitação e troca de chats com o lançamento. Ressalva: a taxa de reversão não conta bugs corrigidos num PR seguinte [V01, 13:32].</p>
-    <p>Sinal de que está bom: a vazão sobe sem subir a instabilidade nem a fila de revisão [R30].</p>
+    <p>Acompanhe também o tamanho da fila de revisão. Se a entrega acelerou, confira o que aconteceu com a estabilidade do serviço [R30].</p>
     <p>Refs: R27, R30, R41, R57, V01.</p>
   </aside>
 </section>
@@ -555,7 +555,7 @@ import { benchmarkData } from "./benchmarks";
 <section>
   <h2>Só verifica quem entende!</h2>
   <p class="stat">Fundamentos</p>
-  <p>são o que permite dizer que algo está errado.</p>
+  <p>ajudam você a perceber quando algo está errado.</p>
   <aside class="notes">
     <p>Por que o mesmo aviso chegaria duas vezes? Quem entende como funcionam as retentativas vai perguntar o que acontece quando o pedido já está marcado como “falhou”.</p>
     <p>Refs: nenhuma (posição do palestrante).</p>
@@ -563,7 +563,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>Sênior como formador da próxima geração</h2>
+  <h2>Como ensinar quem está começando</h2>
   <p class="takeaway">Se quem está começando escreve menos código, como vira sênior?</p>
   <div class="columns">
     <p class="boundary">pareamento</p>
@@ -577,7 +577,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>Resposta à dúvida</h2>
+  <h2>Voltando à pergunta inicial</h2>
   <p><del>Nosso papel virou pedir a um robô para escrever o código.</del></p>
   <p>A gente decide o que construir, combina como verificar o resultado, projeta a solução e prepara o ambiente em que os agentes trabalham.</p>
   <p class="takeaway">O agente escreve código. A responsabilidade pela engenharia continua sendo nossa.</p>
