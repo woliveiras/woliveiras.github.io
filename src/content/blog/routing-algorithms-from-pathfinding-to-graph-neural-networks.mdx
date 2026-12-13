@@ -2,6 +2,7 @@
 title: "Modern Routing Algorithms: From Shortest-Path Fundamentals to Graph Neural Networks in Production"
 description: "A technical tour of modern routing systems, connecting Dijkstra and A* to Contraction Hierarchies, multimodal routing, and graph neural networks for large-scale ETA prediction in systems like Google Maps, Waze, and CityMapper."
 pubDate: "Tue Nov 18 08:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["algorithms", "graph-theory", "machine-learning", "pathfinding", "routing", "graph-neural-networks"]
 ---
@@ -420,22 +421,22 @@ if __name__ == "__main__":
 
 **Heuristic quality fundamentally determines `A*` performance.** With h(n) = 0, A* degrades to Dijkstra's algorithm. With a perfect heuristic matching the actual remaining cost, A* explores only nodes on the optimal path. Real-world navigation uses carefully tuned heuristics that balance accuracy with computation cost, often a scaled Euclidean distance accounting for typical road network properties like average highway speeds.
 
-The choice between Dijkstra and A* in production depends on query patterns. Dijkstra efficiently computes shortest paths to all reachable nodes from a source, making it ideal for one-to-many queries like "find all locations within 30 minutes." A* optimizes single-source-single-target queries, the dominant pattern in navigation. Modern systems often use bidirectional A*, simultaneously searching from source and destination, meeting in the middle to achieve another order of magnitude speedup.
+Dijkstra works well for one-to-many queries such as “find all locations within 30 minutes.” If you have a single destination, A* can use a lower bound on the remaining cost to guide the search toward it.
 
-## Contraction Hierarchies achieve 1000x speedups through hierarchical preprocessing
+## How Contraction Hierarchies move work out of the query
 
-Road networks exhibit natural hierarchy, most long-distance trips use similar major highways rather than exploring every possible local road. Contraction Hierarchies exploits this structure through aggressive preprocessing, achieving query times under **100 milliseconds** on continental-scale networks where Dijkstra requires **seconds** according to researchers.
+If thousands of drivers need routes on the same road network, how much of the search can you do before you know where any of them are going? [Geisberger et al.](https://doi.org/10.1007/978-3-540-68552-4_24) build an index of shortcuts that many queries can reuse.
 
-The preprocessing phase contracts nodes in a carefully chosen order, creating shortcuts that bypass unimportant intersections. For each node in sequence, the algorithm finds all node pairs connected through it, checks whether the path through the contracted node represents the shortest route between those pairs, and if so, adds a shortcut edge directly connecting them. The contracted node receives a rank reflecting its importance, with local intersections ranked low and major highway junctions ranked high.
+Contracting a node means removing it from the graph used for the next preprocessing step. Suppose the shortest route from A to C goes through B. Before removing B, check whether you can still reach C from A at the same cost or less without B. If you can’t, add a shortcut from A to C with the cost of the route through B. Keep enough information to expand the shortcut later.
 
-The node ordering heuristic proves critical to performance. A simple but effective priority function combines multiple factors: edge difference (shortcuts added minus edges removed, preferring nodes that reduce the total number of edges), deleted neighbors (the count of already contracted neighbors, encouraging uniform progression), and shortcut cover (how many queries would benefit from these shortcuts).
+The contraction order assigns each node a rank. During a query, one search starts at the source and another at the destination on the reverse graph. Both follow edges toward higher ranks. The shortcuts preserve distances even though the searches skip many of the original intersections.
 
-Experiments reported in the Contraction Hierarchies literature show that, for a road network comparable in size to the United Kingdom (around 3.5 million nodes and 7.6 million edges), preprocessing can take on the order of an hour on a single core, adding several million shortcuts and enabling route queries in tens of milliseconds for trips like London–Edinburgh.
+How much time does that save? In [Table 1 of the paper](https://doi.org/10.1007/978-3-540-68552-4_24), the EVSQWL variant took **154 microseconds per query** compared with **802 microseconds** for highway-node routing on the same machine. That’s about **5.2 times as fast** on that benchmark. The authors used one 2 GHz AMD Opteron 270 core and a Western European road network with roughly 18 million nodes and 42 million directed edges.
 
-The query phase runs bidirectional Dijkstra with a crucial restriction: the forward search only follows edges to higher-ranked nodes, and the backward search likewise only follows edges to higher-ranked nodes in the reverse graph. Both searches rapidly climb the hierarchy, meeting at an important high-ranked node, typically a major highway junction. This approach explores only hundreds of nodes instead of **hundreds of thousands** in large road networks, achieving order-of-magnitude speedups while maintaining optimality guarantees.
+There’s an upfront cost. The same row reports 1,734 seconds for node ordering and 180 seconds for hierarchy construction. If your edge weights change frequently, include the cost of updating your index in the comparison.
 
 
-Public descriptions of large-scale routing systems, including patents and Google engineering blogs, suggest a hybrid design for integrating real-time traffic. The initial portion of a route is computed using live traffic data for maximum accuracy, which is critical for the first minutes when conditions change quickly. The remaining segments can leverage Contraction Hierarchies with traffic predicted from historical patterns, trading perfect real-time accuracy for the speed required to handle millions of concurrent queries. In distributed architectures, the road graph is partitioned into multiple shards with overlapping regions, enabling scalable, distributed processing of routing requests.
+For live traffic, think about a road closure on the path through B. The shortcut from A to C now has an outdated cost. Before serving the next query, how will your system know which shortcuts depend on that road?
 
 Here's a simplified Contraction Hierarchies implementation showing the core concepts:
 
@@ -671,7 +672,7 @@ if __name__ == "__main__":
     print(f"Distance from 0 to 3: {dist}")
 ```
 
-The trade-off is compelling for navigation: preprocessing takes minutes to hours but runs once (or periodically as the road network changes), while queries must complete in milliseconds and be served millions of times per second. Modern implementations typically incur only moderate memory overhead, and in some settings compressed representations of the contracted graph can even use space comparable to or smaller than the original graph with all low-level edges. This effect occurs because the hierarchy allows efficient pruning of edges that would never be used in shortest-path queries.
+For a workload that repeatedly queries the same graph, measure preprocessing time, index size and query latency separately. If your application needs turn-by-turn directions, include the time to expand the shortcuts into the original road segments.
 
 ## Graph Neural Networks learn spatiotemporal traffic patterns from billions of trips
 
@@ -863,7 +864,7 @@ The shortest path problem formalizes navigation: given `graph G = (V, E)` with e
 
 **This formulation reduces complex navigation to graph theory, where intersections become vertices, road segments become edges, and travel time or distance provides weights.**
 
-Big-O complexity analysis explains why algorithm choice matters. Dijkstra's `O((E + V) log V)` seems fast, but on continental road networks with tens of millions of nodes, this still requires long seconds of computation. Contraction Hierarchies' `O(log V)` query time, exploring only hundreds of nodes, explains how Google Maps handles millions of simultaneous requests. **The key insight: preprocessing shifts computational burden from query time to setup time, and with billions of queries per day, even millisecond savings multiply into massive infrastructure cost reductions.**
+Dijkstra with a binary heap has a time bound of `O((E + V) log V)`. The number of nodes settled in one road network benchmark doesn’t give us a logarithmic bound for arbitrary hierarchies. When comparing implementations, run the same origin and destination pairs on the same graph.
 
 Heuristic admissibility provides `A*'s` optimality guarantee through a simple principle: **never overestimate remaining cost to goal**. Formally, `h(n) ≤ h*(n)` where `h*(n)` denotes true optimal cost. Why does this ensure optimality? When `A*` selects a node for expansion, its `f-value` represents the minimum possible cost of any path through that node. If the heuristic never overestimates, nodes on the optimal path always have f-values at most the optimal cost, so `A*` expands them before exploring worse alternatives. **Consistency, the stronger property that `h(n) ≤ cost(n, n') + h(n')` for all edges, guarantees `A*` never reopens nodes, crucial for efficiency.**
 
@@ -902,9 +903,7 @@ Loss function choice significantly impacts production performance. Mean Squared 
 
 ## Production systems balance multiple competing constraints
 
-The apps we use to navigate reveal how theoretical algorithms transform into production systems handling planetary scale. Google Maps processes over 1 billion kilometers of daily driving, requiring distributed architectures that shard the road network graph across thousands of machines. **The hybrid routing approach uses Dijkstra with live traffic for immediate route portions where accuracy is critical, switching to Contraction Hierarchies with predicted traffic for distant segments where speed matters more than perfect real-time accuracy.**
-
-The data infrastructure proves equally critical as algorithms. Google Maps aggregates anonymous GPS signals from over a billion Android devices, combines them with traditional traffic sensors and Waze's crowd-sourced incident reports, and processes this through machine learning to generate both real-time conditions and future predictions. **The system updates approximately every minute, processing terabytes of traffic information through a pipeline that blends live observations with historical patterns learned from years of data.**
+A routing service has to reconcile two clocks. The road index may have taken minutes to build, but a driver can report a closure seconds before the next request. Decide how late an update can arrive and still affect the route. That decision changes which indexes you can reuse and what you have to recompute.
 
 Waze demonstrates crowd-sourcing at scale through three tiers: passive collection of GPS speeds from 150 million active users, active incident reports gamified to encourage participation, and a network of 500,000 volunteer map editors maintaining road geometry and attributes. The validation system weighs reports by user reputation scores, requires cross-validation from multiple users, applies time-based decay to unconfirmed reports, and uses anomaly detection to filter malicious input. **This multi-layered validation achieves high accuracy. Research shows Waze accident reports appear 30 minutes earlier than emergency call systems while maintaining reliability.**
 
@@ -932,9 +931,7 @@ The neural ETA prediction landscape continues evolving. DoorDash's probabilistic
 
 The future of routing algorithms lies not in replacing classical methods with machine learning, but in sophisticated integration leveraging the strengths of both. **Classical algorithms provide optimality guarantees and interpretability crucial for safety-critical systems, while neural approaches handle the messy reality of real-world traffic patterns, sensor noise, and complex spatiotemporal dependencies.**
 
-Production systems already demonstrate this hybrid philosophy. Public information about Google Maps suggests a combination of Contraction Hierarchies to exploit the graph structure and answer queries quickly, A* with heuristics for targeted search, and Graph Neural Networks for traffic prediction. Waze reports combining A* routing on dynamically weighted graphs with LSTM-based ETA prediction.
-
-The mathematical foundations remain essential. Understanding complexity analysis guides infrastructure planning, knowing that O((E + V) log V) means adding a million users might require 10x more servers while O(log V) scales gracefully. Recognizing admissible heuristics ensures new ML-based heuristics maintain optimality. **Graph theory, algorithm design, and machine learning form a unified toolkit where developers choose the right tool for each subproblem rather than applying universal solutions.**
+A traffic predictor can estimate how long a segment will take. The route planner then has to decide how to use that estimate. If the estimate changes, check whether it also invalidates a shortcut or a lower bound you relied on during the search.
 
 The academic pipeline feeding production systems shows healthy dynamics. University research explores transformer architectures and federated learning, conference papers at SIGSPATIAL and NeurIPS demonstrate new techniques on benchmarks, tech companies deploy promising methods at small scale with careful monitoring, and successful innovations gradually scale to billions of users. **This cycle from theory to practice typically spans 3-5 years, visible in the trajectory from 2018 DCRNN and Graph WaveNet papers to 2021 Google Maps GNN deployment to current exploration of attention-based methods.**
 
@@ -963,7 +960,7 @@ Navigation systems showcase computer science at its best: elegant theory, pragma
 ### Contraction Hierarchies
 
 - Contraction Hierarchies - Wikipedia: https://en.wikipedia.org/wiki/Contraction_hierarchies
-- Contraction Hierarchies: Faster and Simpler Hierarchical Routing in Road Networks - Springer: https://link.springer.com/chapter/10.1007/978-3-540-68552-4_24
+- Robert Geisberger et al. [Contraction Hierarchies: Faster and Simpler Hierarchical Routing in Road Networks](https://doi.org/10.1007/978-3-540-68552-4_24). Conference paper in *Experimental Algorithms*, WEA 2008, Springer, LNCS 5038, pp. 319–333, 2008. DOI 10.1007/978-3-540-68552-4_24.
 - Contraction Hierarchies Visualization - MJT: https://www.mjt.me.uk/posts/contraction-hierarchies/
 - Route Planning - Google Patent: https://patents.google.com/patent/US20140200807A1/en
 - Exact Routing in Large Road Networks using Contraction Hierarchies - KIT: https://publikationen.bibliothek.kit.edu/1000028701/142973925
