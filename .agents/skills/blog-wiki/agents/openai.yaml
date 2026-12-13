@@ -1,0 +1,3 @@
+interface:
+  display_name: "Blog Wiki"
+  short_description: "Review sources and sync committed blog content"

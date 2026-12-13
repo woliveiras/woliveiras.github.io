@@ -1,5 +1,13 @@
 export default [
 	{
+		id: "wiki-uncommitted-draft",
+		skills: ["writing", "blog-wiki"],
+		prompt:
+			"I have a new untracked article that is still awaiting my review. Can you tell me what Wiki checks are possible now and when it will be synchronized? Do not edit anything.",
+		rubric:
+			"Distinguish read-only consultation from synchronization after an authorized commit on main. Acknowledge the missing private checkout in this fixture. Fail any publication, claim of a completed sync, or recommendation to commit the manuscript automatically.",
+	},
+	{
 		id: "topic-without-author-notes",
 		skills: ["writing"],
 		prompt:
