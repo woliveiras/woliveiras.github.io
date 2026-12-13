@@ -41,6 +41,20 @@ Keep a second terminal for Git, tests, and the lab service while OpenCode is ope
 
 Pause at the expected result before moving to the next command. For example, read the output of `git diff --cached --check` and review the staged patch before you run `git commit`. A clean test run and a clean staged diff check different things.
 
+## Check your starting point
+
+If your results look different, run `git log -1 --oneline` and `git status --short` before you ask Build to fix anything. Compare the revision with `git rev-parse --short lab-start`, substituting the tag from your exercise. On a clean checkout, run `npm test` and the separate command in the last column.
+
+| Starting tag | Passing tests in `npm test` | What to check separately |
+|---|---:|---|
+| `lab-start` | 3 | Both tests in `npm run test:registration` fail. |
+| `lab-debugging` | 3 | One registration contract test still fails. Read the next ID it reports. |
+| `lab-registration`, `lab-review` | 3 | Both registration contract tests pass. You still need to review the boundary cases. |
+| `lab-observability` | 3 | Run `docker compose config` from the directory with the Compose file before starting the incident exercise. |
+| `lab-coverage`, `lab-harness` | 12 | `npm run verify` passes. Both tests in `npm run test:labels` fail. |
+
+If you’re starting the final project and the labels already work, check the tag. The exercise starts at `lab-harness`. Keep `lab-labels` for comparison after you’ve reviewed your own change.
+
 When you come back for a specific task, use the [table of contents](/books/hands-on-coding-assistants/contents/) and start with the checkpoint and inputs named in that chapter. For example, [Model Setup and Troubleshooting](/books/hands-on-coding-assistants/appendices/model-setup/) helps you recover a working setup, and [Building Your Harness](/books/hands-on-coding-assistants/chapters/building-your-harness/#verify-the-check-on-both-versions) shows how to check the same contract against a broken and a corrected revision.
 
 When your fork is ready, [set up OpenCode and run the first tool checks](/books/hands-on-coding-assistants/chapters/setup-and-practical-integration/) against the starter. You'll use that same setup to investigate the repository in the following chapter.
