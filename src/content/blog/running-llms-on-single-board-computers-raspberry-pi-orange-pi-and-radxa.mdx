@@ -33,11 +33,11 @@ Running language models on limited hardware requires understanding some fundamen
 
 Quantization reduces the numerical precision of model weights from 16 bits (FP16) to 8, 4, or even 2 bits, drastically decreasing model size with surprisingly small quality loss. A 7B model in Q2_K quantization, like `mistral:7b-instruct-q2_K`, occupies only 4.4GB, a ~70% reduction.
 
-RAM memory requirements follow a rule of thumb: you need approximately twice the model file size in available RAM. A 4 GB model works comfortably in a system with 8 GB of RAM, leaving space for the operating system and context cache. When the model exceeds physical memory, the system resorts to swap (virtual memory on disk), which is really slower. The difference between 5 tokens per second and 0.5 tokens per second may just be in how much the system is using swap.
+The model file is only part of the RAM you'll need. Leave room for the operating system, the runtime and the KV cache. Try the longest prompt you expect to use and check whether the board starts swapping.
 
 Inference performance on ARM CPUs depends heavily on SIMD optimizations (Single Instruction, Multiple Data) like `NEON`, `SVE`, and extensions like `i8mm` (integer 8-bit matrix multiplication). Modern frameworks like `llama.cpp` incorporate manually optimized kernels that exploit these specialized instructions. On Raspberry Pi 5, enabling advanced ARM optimizations can double performance compared to generic builds.
 
-The key metric to evaluate usability on this case is the **number of tokens per second**. Humans read about 3-5 words per second (approximately 4-7 tokens), so systems generating 5-10 tokens/second feel responsive and natural. Below 2 tokens/second, the experience starts to feel slow. Above 15 tokens/second, the response feels practically instantaneous.
+How long do you wait for the first token? Once the answer starts, how fast does it arrive? A long prompt can keep you waiting even when the board generates the rest of the answer faster than you can read it.
 
 > **About human reading speed:** Research in cognitive psychology shows that average adult reading speed ranges from 200-300 words per minute during silent reading, which translates to approximately 3-5 words per second ([Rayner et al., 2016](https://pubmed.ncbi.nlm.nih.gov/26769745/)).
 
@@ -45,15 +45,15 @@ The key metric to evaluate usability on this case is the **number of tokens per 
 
 The Raspberry Pi remains the best-known and best-supported SBC on the market, and for LLM execution, the difference between generations 4 and 5 is absolutely.
 
-The [Raspberry Pi 4](https://amzn.to/448bgB9) uses the BCM2711 SoC with ARM Cortex-A72 quad-core CPU at 1.5 GHz. With 1, 2, 4 or 8 GB LPDDR4-3200 RAM options and official prices starting on `~$40`, it seems like a tempting budget option. However, for LLMs, **the Pi 4 simply doesn't have enough computational power** (not yet).
+The [Raspberry Pi 4](https://amzn.to/448bgB9) uses the BCM2711 SoC with ARM Cortex-A72 quad-core CPU at 1.5 GHz. With 1, 2, 4 or 8 GB LPDDR4-3200 RAM options and official prices starting on `~$40`, it seems like a tempting budget option.
 
-Real tests reveal the limitation: models like Llama 2-7B in Q4 quantization produce only 0.83 tokens per second on Pi 4, essentially unusable for real-time interaction. The Pi 4 is suitable only if you already own one and want to experiment with batch processing where speed isn't critical.
+If you already own a Pi 4, try a small model on the task you have in mind. In [Figure 1 of Nguyen and Nguyen’s study](https://arxiv.org/abs/2511.07425), models with a billion parameters or more typically generated fewer than five tokens per second on that board. You might be fine waiting for a batch of summaries. You’ll notice the wait in a chat.
 
 The [Raspberry Pi 5](https://amzn.to/4nYTkQH) represents a genuine generational leap. The new BCM2712 SoC brings ARM Cortex-A76 quad-core CPU at 2.4 GHz with 2 MB shared L3 cache, offering **2-3x** superior performance to Pi 4. RAM options include 2, 4, 8, and 16 GB, but the best option for us could be start with the 8 GB model, that starts on `~$90`.
 
-For LLMs, the Pi 5 with 8 GB has become the community favorite. Stratosphere laboratory benchmarks testing multiple models reveal impressive performance: Gemma3-1B reaches 15.5 tokens/second, Llama3.2-1B hits 12.3 t/s, and Qwen2.5-1.5B produces 10.8 t/s. These numbers represent genuinely responsive user experience, comparable to using ChatGPT.
+In [Table 2 of Carlos Catania’s Raspberry Pi 5 tests](https://www.stratosphereips.org/blog/2025/6/5/how-well-do-llms-perform-on-a-raspberry-pi-5), Gemma 3 1B generated 11.53 tokens per second and Llama 3.2 1B Instruct generated 11.22. Both used `Q4_K_M`.
 
-Even 7 billion models like Llama2-7B or Mistral-7B are technically viable on Pi 5 with 8 GB, producing 2-3 tokens per second. This speed is slow but functional for use cases where superior quality justifies the wait.
+What happens when you go up in size? In the same table, Qwen 2.5 1.5B generated 9.97 tokens per second and the 3B model generated 5.20. If you have both models installed, try the same question on each. Would you wait twice as long for the second answer?
 
 The great advantage of Raspberry Pi continues to be the software ecosystem. Ollama installation is literally one command (`curl -fsSL https://ollama.com/install.sh | sh`), after which you can download and run models with `ollama run llama3.2:1b`. Documentation is abundant, tutorials cover practically any imaginable scenario, and the community in forums like [r/LocalLLaMA](https://www.reddit.com/r/LocalLLaMA/) is always ready to help.
 
@@ -67,11 +67,9 @@ The Orange Pi 5 Plus elevates specifications with the complete RK3588 (not the S
 
 The Orange Pi 5B fills an intermediate niche adding WiFi 6 and Bluetooth 5.3 integrated via AP6275P module, plus onboard eMMC storage (32/64/128/256 GB). Prices vary by configuration, with 16 GB + 128 GB eMMC models costing about `$150-160`.
 
-LLM performance of the Orange Pi 5 series is where things get interesting. Using traditional frameworks like `llama.cpp` purely on CPU, results are comparable to Pi 5: TinyLlama reaches 11.3 tokens/second, Phi-3 Mini about 6-7 t/s, and 1-2B models achieve 10+ t/s.
+On an Orange Pi 5, you can start with the CPU and see how far you get with `llama.cpp`. If you want to use the NPU, check whether RKLLM supports your model and what you need to convert it. A model you already run on the CPU may need a different format.
 
-However, when leveraging GPU acceleration via MLC-LLM (Machine Learning Compilation), performance improves noticeably. Llama-3-8B reaches 2.3 t/s, Llama2-7B produces 2.5 t/s.
-
-The real promise lies in the 6 TOPS NPU, but here complications begin. The Rockchip RKLLM framework allows NPU-accelerated inference, with official benchmarks showing TinyLlama at 17.67 t/s and Phi-3 at 6 t/s. However, using the NPU requires converting models to RKLLM format on a separate x86 machine, using special Ubuntu builds, and dealing with limited model support.
+[Rockchip’s RK3588 benchmark](https://github.com/airockchip/rknn-llm/blob/04b51a3c10bf4416f3815b630a35fc35e20a38d1/benchmark.md#rk3588) uses maximum CPU and NPU frequencies. For the rows below, the input length was 128 tokens and the model generated 64. If you send the entire history of a chat, measure the wait again.
 
 The biggest disadvantage of Orange Pi is definitely the **software ecosystem**. While distributions like Armbian offer reasonable support, documentation is often partially in Chinese, tutorials are scarcer, and the community is a fraction of Raspberry Pi's size. But, for users comfortable with Linux and willing to experiment, Orange Pi offers superior specifications for similar or lower price.
 
@@ -83,28 +81,25 @@ The Radxa Rock 5A adopts a Raspberry Pi 4-compatible form factor, measuring 85×
 
 The Radxa Rock 5B represents the flagship, using the complete RK3588 with expanded specifications. The M.2 M-key slot supports PCIe Gen 3 x4 for NVMe, allowing SSDs at 2000+ MB/s. Connectivity includes 2.5 Gigabit Ethernet with PoE support (via HAT), full-size HDMI 2.1 with additional HDMI input up to 4K@60fps.
 
-LLM performance of Radxa boards mirrors Orange Pi, as they share the same silicon. Using RKLLM with NPU acceleration, official benchmarks show TinyLlama at 17.67 t/s, Phi-3 (3.8B) at 6 t/s, Qwen 1.8B at 14.18 t/s, and ChatGLM3-6B at 3.67 t/s.
+The Rock 5B+ and the Orange Pi 5 Plus share an RK3588. That gives you a place to start when checking runtime support. To compare the boards, keep the model, quantization, runtime, cooling and prompt the same.
 
 The advantage of Radxa boards lies in slightly better community support than Orange Pi. Radxa's official documentation is more complete in English, the wiki is well-maintained, and the community forum is more active. The RKLLM toolkit is officially maintained and documented by Radxa, with clear examples and active GitHub repositories.
 
-## Detailed comparison table
+## What did the benchmarks measure?
 
-| Model |  NPU | Tokens/s (1-2B) | Tokens/s (3B) | Tokens/s (7B) | Viable Models | Recommendation |
-|-------|-----|-----------------|---------------|---------------|---------------|--------------|
-| **Raspberry Pi 4 8GB** | No | 1-2 t/s | 0.5-1 t/s | 0.1-0.8 t/s | Up to 2B Q4 | **Not recommended for LLM** |
-| **Raspberry Pi 5 8GB** | No | 12-15 t/s | 5-6 t/s | 2-3 t/s | Up to 7B Q4 (with swap) | Best ease of use |
-| **Raspberry Pi 5 16GB** | No | 12-15 t/s | 5-6 t/s | 2-3 t/s | Up to 7B Q4 comfortable | Great for 7B |
-| **Orange Pi 5 8GB** | 6 TOPS | 11-15 t/s (CPU) 17+ t/s (NPU) | 6-7 t/s | 2.5 t/s (GPU) | Up to 7B Q4 (with NPU) | Good value, complex setup |
-| **Orange Pi 5 16GB** | 6 TOPS | 11-15 t/s (CPU) 17+ t/s (NPU) | 6-7 t/s | 2.5 t/s | Up to 7B Q4, 13B possible | Best specifications |
-| **Orange Pi 5 Plus 16GB** | 6 TOPS | 11-15 t/s 17+ t/s (NPU) | 6-7 t/s | 2.5 t/s | Up to 7B Q4 | Best I/O |
-| **Radxa Rock 5A 16GB** | 6 TOPS | 11-15 t/s 17+ t/s (NPU) | 6 t/s | 2-3 t/s | Up to 7B Q4 | Good balance |
-| **Radxa Rock 5B+ 16GB** | 6 TOPS | 11-15 t/s 17+ t/s (NPU) | 6 t/s | 3 t/s | Up to 7B Q4 | Best value/performance |
+I’d use the [Pi 5 results](https://www.stratosphereips.org/blog/2025/6/5/how-well-do-llms-perform-on-a-raspberry-pi-5) to pick a first model for Ollama and [Rockchip’s table](https://github.com/airockchip/rknn-llm/blob/04b51a3c10bf4416f3815b630a35fc35e20a38d1/benchmark.md#rk3588) to check what the RK3588 can do with a converted model.
 
-**Notes:**
-- Tokens/s vary significantly with specific model and quantization
-- NPU requires RKLLM framework and model conversion
-- Power measured during active inference
-- Viable models assume **Q4_K_M quantization**
+| Platform and runtime | Model | Quantization | Tokens per second |
+| --- | --- | --- | ---: |
+| Raspberry Pi 5, Ollama | Gemma 3 1B | Q4_K_M | 11.53 |
+| Raspberry Pi 5, Ollama | Llama 3.2 1B Instruct | Q4_K_M | 11.22 |
+| Raspberry Pi 5, Ollama | Qwen 2.5 1.5B | Q4_K_M | 9.97 |
+| Raspberry Pi 5, Ollama | Qwen 2.5 3B | Q4_K_M | 5.20 |
+| RK3588, RKLLM | TinyLlama 1.1B | W8A8 | 24.49 |
+| RK3588, RKLLM | Phi-3 3.8B | W8A8 | 7.50 |
+| RK3588, RKLLM | ChatGLM3 6B | W8A8 | 4.94 |
+
+Can we divide 24.49 by 11.53 to find out how much faster an Orange Pi would be for your application? We’d be comparing TinyLlama with Gemma, using different runtimes and different quantization.
 
 ## Setting up and running LLMs in practice
 
@@ -170,7 +165,7 @@ For Raspberry Pi specifically, reduce GPU memory allocation by editing `/boot/co
 gpu_mem=16
 ```
 
-Model selection makes huge difference in experience. For boards with 4 GB RAM, restrict to models up to 2 billion parameters: TinyLlama 1.1B, Phi-2 2.7B, Gemma 2B, Qwen2.5-1.5B, all in `Q4_K_M` quantization. With 8 GB RAM, you can comfortably run 3-4 billion models like Phi-3 Mini (3.8B), Llama 3.2 3B, or Qwen2.5-3B.
+With 4 GB of RAM, I’d start with a small quantized model like Qwen 2.5 1.5B. With 8 GB, try the 3B version on the same prompts. Check memory use and whether the answers are worth the extra wait.
 
 ## Realistic expectations and limitations
 
@@ -178,7 +173,7 @@ Understanding limitations avoids frustrations and allows evaluating if SBCs meet
 
 This size limitation impacts capability. Modern 1-3 billion models like Qwen2.5-3B or Gemma2-2B are surprisingly capable for basic conversation, answering factual questions, writing simple code, or structured analysis tasks. However, complex multi-step reasoning, deep specialized knowledge, or consistency in long contexts suffer compared to massive cloud models.
 
-Inference speed, even in best scenarios, doesn't rival dedicated powerful hardware. Cloud APIs with their expensive GPUs deliver **40-80 tokens/second**. Your best result on SBC is **15-17 t/s** on tiny 1B models with NPU acceleration, falling to **5-6 t/s** on more capable 3B models. For personal interactive use, 5-6 t/s is acceptable, because the responses appear smoothly without frustration.
+At five tokens per second, generating a hundred tokens takes about twenty seconds. Add the time spent processing the prompt. That might work for a background job and still feel slow while you’re waiting for a command suggestion.
 
 Heavy quantization introduces subtle but real quality degradation. `Q4_K_M` is generally excellent, but in tasks requiring extreme precision (advanced mathematics, complex logical reasoning), the difference versus FP16 or Q8 appears. Q2 or Q3 present more obvious problems: repetition, incoherence, or "misunderstanding" of complex prompts.
 
@@ -198,7 +193,7 @@ For the majority of readers probably interested in experimenting with local LLMs
 
 For a project with a small hardware budget, the interesting part is that you can run a language model on a board you may already own. Try one of your actual prompts and measure how long you wait for a useful answer.
 
-The numbers reveal genuine viability: 1-2 billion parameter models achieve 12-17 tokens/second offering responsive user experience. 3 billion models deliver 5-7 t/s with significantly improved capabilities. Even 7 billion models are functional at 2-3 t/s on boards with 16 GB RAM.
+Keep the first answer and the time it took. When you try another model, check whether it solves the same problem and how much memory it needs to do it.
 
 The differences between platforms matter, but not as much as initially appears. Raspberry Pi 5 compensates NPU absence with incomparable software ecosystem and ease of use that saves hours of frustration. Orange Pi and Radxa compensate smaller communities with superior hardware specifications and NPU that unlocks higher performance in specific use cases (maybe we can be the community that they need).
 
@@ -250,14 +245,9 @@ Want to learn more about running AI locally and working with LLMs?
 
 ### Research and Benchmarks
 
-5. **An Evaluation of LLMs Inference on Popular Single-board Computers**
-   arXiv: https://arxiv.org/html/2511.07425v1
-
-6. **Stratosphere IPS Laboratory - LLM Performance on Raspberry Pi 5**
-   https://www.stratosphereips.org/blog/2025/6/5/how-well-do-llms-perform-on-a-raspberry-pi-5
-
-7. **Ominous Industries - LLM Performance Test Between Raspberry Pi 5 and Orange Pi 5**
-   https://ominousindustries.com/blogs/ominous-industries/llm-performance-test-between-raspberry-pi-5-and-orange-pi-5
+5. Tung (Thomas) Nguyen and Tuyen Nguyen. [An Evaluation of LLMs Inference on Popular Single-board Computers](https://arxiv.org/abs/2511.07425). Preprint, arXiv:2511.07425v1, submitted October 20, 2025. No publication venue listed.
+6. Carlos Catania. [How Well Do LLMs Perform on a Raspberry Pi 5?](https://www.stratosphereips.org/blog/2025/6/5/how-well-do-llms-perform-on-a-raspberry-pi-5). Stratosphere Laboratory, June 5, 2025. Table 2.
+7. Rockchip. [Model Performance Benchmark](https://github.com/airockchip/rknn-llm/blob/04b51a3c10bf4416f3815b630a35fc35e20a38d1/benchmark.md#rk3588). RKNN-LLM, RK3588 results, revision `04b51a3`, September 30, 2025.
 
 ### Hardware Information
 
