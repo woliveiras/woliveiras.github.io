@@ -482,6 +482,7 @@ def _approval_digest_key() -> bytes:
 class CanonicalAction:
     tool: str
     schema_version: str
+    order_id: str
     resource_scope: str
     amount_minor: int
     currency: str
@@ -490,6 +491,7 @@ class CanonicalAction:
         payload = {
             "amount_minor": self.amount_minor,
             "currency": self.currency,
+            "order_id": self.order_id,
             "resource_scope": self.resource_scope,
             "schema_version": self.schema_version,
             "tool": self.tool,
@@ -536,6 +538,7 @@ def prepare_refund_approval() -> str:
     action = CanonicalAction(
         tool="issue_refund",
         schema_version="3",
+        order_id="ORDER-123EU",
         resource_scope="order-owned-by-subject",
         amount_minor=2599,
         currency="EUR",
@@ -549,13 +552,14 @@ An approval should authorize one canonical action:
 {
   "tool": "issue_refund",
   "schema_version": "3",
+  "order_id": "ORDER-123EU",
   "resource_scope": "order-owned-by-subject",
   "amount_minor": 2599,
   "currency": "EUR"
 }
 ```
 
-Generate a protected digest of the canonical representation and store it with the approval and execution record. If arguments change, request approval again.
+Generate a protected digest of the canonical representation and store it with the approval and execution record. Try changing only `order_id`. Even with the same amount and owner, the digest must change. Before execution, compare the proposed action with the approved one inside the trusted service. If any argument changes, request approval again. Keep the order ID out of the span.
 
 Record approval latency separately from agent execution latency. A long human wait should not be attributed to model performance.
 
