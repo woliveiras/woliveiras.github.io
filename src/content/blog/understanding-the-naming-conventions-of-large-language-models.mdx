@@ -2,6 +2,7 @@
 title: "Understanding the Naming Conventions of Large Language Models"
 description: "A guide to deciphering model names for better AI Engineering decisions"
 pubDate: "Wed Aug 20 18:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "ollama"]
 ---
@@ -58,15 +59,13 @@ Let's understand it with these two examples:
 - `unsloth/gemma-3-270m-it-GGUF`
 - `google/gemma-3-270m-it-qat-q4_0-unquantized`
 
-**GGUF:** This is a file format created for the llama.cpp project, which is a C++ port of the LLaMA model that runs on CPUs. Ollama uses this format extensively. Models in GGUF format are designed to be run locally with minimal hardware requirements.
+**GGUF** tells you the file format. You still need to choose a file and check the precision of its tensors before estimating how much memory it’ll use.
 
-**q4_0:** This indicates a specific quantization level. q4_0 means the model weights have been quantized to 4-bit integers. There are many different quantization levels (q2_k, q5_k, q8_0, etc.), each offering a different balance between file size, speed, and performance. A lower number means a smaller file and faster inference, but can sometimes result in a slight loss of accuracy.
+**Q4_0** is a four-bit quantization scheme. Check where the label appears. In the name of [Google’s Gemma checkpoint](https://huggingface.co/google/gemma-3-270m-it-qat-q4_0-unquantized), it sits between `qat` and `unquantized`.
 
-**qat:** Stands for "Quantization-Aware Training." This is a technique where the model is trained with the quantization process in mind, helping to mitigate the accuracy loss that can occur when converting to a lower-precision format.
+**QAT** means quantization-aware training. The model was trained with the intended quantization in mind. The `unquantized` suffix matters here. Don’t budget for a four-bit download just because you spotted `q4_0` in the repository name.
 
-**unquantized:** This term is a bit of a misnomer in this context. It typically means a model that has not undergone an additional round of post-training quantization (like q4_0). A model might be "unquantized" but still in a compressed format, or it might be a full-size version ready for further quantization.
-
-**fp16:** This refers to the 16-bit floating point format (float16). Models in fp16 format use half the precision of standard 32-bit floats, resulting in reduced memory usage and faster inference, especially on modern GPUs. While fp16 models are more efficient, they may have a slight reduction in accuracy compared to full-precision models, but for most practical applications, this difference is negligible.
+**FP16** stores a floating-point value in 16 bits. For the same number of weights, that’s half the raw weight storage of FP32. To compare inference speed, you’ll need to run both variants on the hardware you plan to use.
 
 ## Code Example
 
@@ -87,7 +86,7 @@ ollama pull gemma3:270m-it-qat
 ollama pull gemma3:270m-it-fp16
 ```
 
-Now, copy and paste this code to a .py file:
+In your Python environment, install the integration with `python -m pip install langchain-ollama`. Save the following code as `agent.py`.
 
 ```python
 # agent.py
@@ -141,7 +140,7 @@ if __name__ == "__main__":
     # Run tests
     run_model_test("gemma3:270m", test_prompt)
     run_model_test("gemma3:270m-it-fp16", test_prompt)
-    run_model_test("gemma3:270m-it-qat ", test_prompt)
+    run_model_test("gemma3:270m-it-qat", test_prompt)
 
     # Suggestions for further exploration:
     # Try different prompts to compare model behavior and quality, such as:
@@ -202,3 +201,7 @@ We can follow this mental flow to select the best model for each case:
 1. **Leverage Quantization:** The `-GGUF` format with a `q4_0` or `q5_k` quantization level is an excellent choice for balancing performance and memory usage, making it ideal for CPU-based inference with Ollama.
 
 By paying attention to these simple naming conventions, you can quickly identify a model's purpose and performance profile, paving the way for a more efficient and productive development workflow.
+
+## References
+
+- Google. [google/gemma-3-270m-it-qat-q4_0-unquantized](https://huggingface.co/google/gemma-3-270m-it-qat-q4_0-unquantized). Hugging Face model card.
