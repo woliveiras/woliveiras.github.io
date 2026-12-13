@@ -6,9 +6,9 @@ published: true
 tags: ["git", "ai-agents", "ai-engineering", "docker", "security", "architecture", "engineering-practices"]
 ---
 
-In my [previous investigation of Git worktrees](/posts/why-git-worktrees-matter-coding-agents/), I reached this boundary:
+In my [previous investigation of Git worktrees](/posts/why-git-worktrees-matter-coding-agents/), I described what each task gets when you give it a separate checkout.
 
-> A worktree isolates checked-out source state. It does not isolate processes, ports, dependencies, databases, credentials, networks, or external services.
+A worktree gives you a separate set of checked-out files. The processes you start there can still compete for ports, use the same database and inherit the same credentials.
 
 A separate checkout is enough while an agent only changes files. Once it can install packages, start servers, create containers, run migrations, call external tools, or use inherited credentials, the working directory becomes only one part of the shared state.
 
