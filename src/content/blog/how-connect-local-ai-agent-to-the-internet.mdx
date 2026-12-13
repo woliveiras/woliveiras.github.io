@@ -2,17 +2,18 @@
 title: "How to Connect a Local AI Agent to the Internet"
 description: "A comprehensive guide on enabling your local AI agent to access the internet for real-time information retrieval."
 pubDate: "Sat Jul 26 22:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "ollama"]
 ---
 
 ## Introduction
 
-This post will guide you through building a simple AI agent that connects to the internet. We'll leverage the power of local Large Language Models (LLMs) using Ollama, ensuring your operations remain private and cost-free. We will implement a basic **ReAct (Reason + Act)** framework in Python to empower our agent with web search capabilities.
+What happens to your data when you give a local model access to the internet? In this example Ollama runs the model on your machine. If the model requests a web search, Python sends the search terms to an external service.
 
 ## The ReAct Framework
 
-At the core of our agent is the ReAct pattern, a paradigm introduced by researchers at Google. The name stands for "Reason" and "Act." This framework enables an LLM to synergize its reasoning capabilities with actions, or "tools."
+We’ll use a simplified [ReAct](https://arxiv.org/abs/2210.03629) pattern. The model can ask for a search, read the results and answer the question.
 
 The process is iterative and intuitive:
 
@@ -25,7 +26,7 @@ The process is iterative and intuitive:
 
 We will use Ollama to run a powerful LLM directly on our local machine. This approach has several advantages:
 
-- **Privacy**: Your data never leaves your machine.
+- **Privacy**: Review the search terms before using this pattern with sensitive data. The example sends the query automatically, so use public examples only.
 - **Cost-Effective**: No need to pay for expensive LLM provider APIs.
 - **Customization**: You have full control over the models and their configurations.
 
@@ -35,11 +36,11 @@ Modern LLMs, including many available through Ollama (such as Llama, Phi, and Qw
 
 To run the code example, you'll need the following:
 
-- [Python 3.9+](https://www.python.org/downloads/)
+- [Python 3.12](https://www.python.org/downloads/)
 - [Ollama is installed and running](https://ollama.com/)
 - A local LLM with function-calling support: We'll use [qwen3:0.6b](https://ollama.com/library/qwen3), a small and efficient model.
 
-By leveraging Ollama, you can build and test these powerful patterns privately and cost-effectively on your hardware.
+The script handles only the first tool call. It can also answer without a search, so check the log before assuming the response uses current data.
 
 I use Visual Studio Code to type code, and its installed extensions already satisfy the needs for working with Python.
 
@@ -56,10 +57,10 @@ from ddgs import DDGS
 
 # --- 1. Tool Definition ---
 # This function is a 'tool' that our agent can use. It performs a web search
-# using the DuckDuckGo search engine to find information based on a query.
+# using DDGS to find information based on a query.
 def search_web(query: str) -> str:
     """
-    Performs a web search using DuckDuckGo and returns the results as a JSON string.
+    Performs a web search using DDGS and returns the results as a JSON string.
     This is the primary tool available to the agent.
     """
     print(f"--- ACTION: Executing tool 'search_web' with query: '{query}' ---")
@@ -155,7 +156,7 @@ def run_agent(goal: str):
 # --- Main execution block ---
 if __name__ == "__main__":
     # Define the goal for the agent.
-    # This query requires up-to-date information, forcing the agent to use its search tool.
+    # This query requires up-to-date information, so the agent may request a search.
     user_goal = "What are the latest developments in using Golang for data engineering in 2025?"
     run_agent(user_goal)
 ```
@@ -164,7 +165,7 @@ if __name__ == "__main__":
 
 ### Step 1: Download the Local Models
 
-Open your terminal and pull the models we’ll be using from Ollama’s registry. The qwen3:0.6b for using the LLM model with support for tools, and llama3 is our chat model. You can use the Visual Studio Code Terminal to do it.
+Pull the same model used in both calls to Ollama.
 
 ```sh
 ollama pull qwen3:0.6b
@@ -185,10 +186,10 @@ source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
 
 ### Step 3: Install Required Libraries
 
-On your terminal, run the following:
+Install [ddgs](https://pypi.org/project/ddgs/) for the search client.
 
-```
-pip install ollama duckduckgo-search
+```sh
+python -m pip install ollama ddgs
 ```
 
 ### Step 4: Run the Code
@@ -263,6 +264,6 @@ Now that your agent can search the web, expand its capabilities:
 
 ## References
 
-- Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2023). [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/pdf/2210.03629)
+- Shunyu Yao et al. [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629). arXiv:2210.03629v3, March 10, 2023. ICLR camera-ready version.
 - Ollama Official Blog. (2024). Tool support. https://ollama.com/blog/tool-support
-- [DuckDuckGo Search](https://pypi.org/project/duckduckgo-search/)
+- [ddgs](https://pypi.org/project/ddgs/). Python Package Index.

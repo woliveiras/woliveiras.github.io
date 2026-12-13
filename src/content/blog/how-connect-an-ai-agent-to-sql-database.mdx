@@ -2,23 +2,22 @@
 title: "How to Connect an AI Agent to the SQL Database: understanding Text-to-SQL"
 description: "A comprehensive guide on enabling your AI agent to access a SQL database for real-time information retrieval."
 pubDate: "Sun Jul 27 12:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "ollama", "sql"]
 ---
 
 ## Introduction
 
-In our previous post, we taught our AI agent how to connect to the internet to fetch real-time, unstructured information. Now, we'll take a significant step further by giving it the ability to query structured data from a local SQL database. This transforms our agent from a simple researcher into an autonomous data analyst.
+In [the web search example](/posts/how-connect-local-ai-agent-to-the-internet/), the model could ask for a search. What if the answer is already in a database? We'll use a local SQLite database to see how an agent discovers its tables, reads the schema and writes a query.
 
-[How to Connect a Local AI Agent to the Internet](/posts/how-connect-local-ai-agent-to-the-internet/).
-
-This guide will walk you through empowering your AI agent, running on Ollama, with the tools to interact with an SQLite database. The agent will learn to understand natural language questions, inspect database schemas, write its own SQL queries, and deliver precise answers based on the data it finds. This entire process is known as **Text-to-SQL**.
+Use a new directory and disposable sample data. The setup script clears the employees and departments tables each time it runs. The query tool executes model-generated SQL directly. Keep it away from production databases and credentials.
 
 ## The Text-to-SQL Agent
 
 The core challenge we're solving is bridging the gap between human questions and a structured database. A Text-to-SQL agent acts as that bridge. Instead of a single tool for searching, this agent requires a toolkit to interact with the database systematically.
 
-The agent will use the **ReAct (Reason + Act)** framework in a more sophisticated, multi-step process:
+The agent will use the [ReAct (Reason + Act)](https://arxiv.org/abs/2210.03629) framework in a more sophisticated, multi-step process:
 
 1. **Goal Analysis (Reason)**: The agent receives a natural language question, like "Which employees work in the Engineering department?". It recognizes that the answer lies within a database.
 1. **Discovery (Act)**: The agent doesn't know the database structure. Its first action is to use the `list_tables` tool to see what tables are available.
@@ -32,7 +31,7 @@ This multi-tool approach allows the agent to navigate and understand unknown dat
 
 To run the code example, you'll need the following:
 
-- [Python 3.9+](https://www.python.org/downloads/)
+- [Python 3.12](https://www.python.org/downloads/)
 - [Ollama is installed and running](https://ollama.com/)
 - A local LLM with function-calling support: We'll use [qwen3:latest](https://ollama.com/library/qwen3:latest)
 
@@ -46,9 +45,7 @@ If you don’t know how to run the code examples, we have a session to guide you
 
 A local LLM with tool-calling support is essential. For this guide, we'll use `qwen3:latest`.
 
-Choosing the right model is critical. While smaller models like `qwen3:0.5b` are fast, they often lack the reasoning power for complex, multi-step tasks **like Text-to-SQL**. During initial tests, smaller models would often fail to create a valid plan, call the wrong tool, or generate incorrect SQL.
-
-The `qwen3:latest` tag typically points to a more capable, larger parameter model (e.g., 8.19B), which can successfully handle the chain of reasoning required: listing tables, inspecting schemas, and then writing a correct `JOIN` query. Always opt for a more powerful model when your agent needs to perform several steps to reach a goal, and keep attention to your hardware capabilities and the model's requirements.
+In my initial tests, smaller models would often call the wrong tool or generate incorrect SQL. Try the same question with your model and check the table names, the `JOIN` condition and the rows it returns.
 
 ## Code Example
 
@@ -277,7 +274,7 @@ if __name__ == "__main__":
 
 ### Step 1: Download the Local Models
 
-Open your terminal and pull the models we’ll be using from Ollama’s registry. The qwen3:latest for using the LLM model with support for tools, and llama3 is our chat model. You can use the Visual Studio Code Terminal to do it.
+Pull the model used by the agent.
 
 ```sh
 ollama pull qwen3:latest
@@ -300,11 +297,11 @@ source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
 
 On your terminal, run the following:
 
-```
-pip install ollama
+```sh
+python -m pip install ollama
 ```
 
-Step 4: Run the Code
+### Step 4: Run the Code
 
 ```sh
 python agent.py
@@ -376,6 +373,6 @@ Expand your agent's toolkit with more capabilities:
 
 ## References
 
-- Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2023). [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/pdf/2210.03629)
+- Shunyu Yao et al. [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629). arXiv:2210.03629v3, March 10, 2023. ICLR camera-ready version.
 - Ollama Official Blog. (2024). Tool support. https://ollama.com/blog/tool-support
 - SQLite Official Documentation. https://www.sqlite.org/docs.html
