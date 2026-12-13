@@ -17,10 +17,10 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section class="opening">
-  <h2>Nosso papel mudou de quem escreve o código para quem pede a um robô para fazer esse trabalho?</h2>
+  <h2>Nosso trabalho agora é pedir a um robô que escreva o código?</h2>
   <aside class="notes">
-    <p>Mensagem: é essa a dúvida que a palestra responde. A frase vem da descrição da palestra.</p>
-    <p>Refs: descrição da palestra.</p>
+    <p>Imagine que você pediu um relatório. A exportação falhou, mas a tela continua mostrando “em andamento”. Um agente abriu um PR. Quem decide se a mudança resolveu o seu problema?</p>
+    <p>Guarde essa pergunta quando a gente olhar para o que as equipes medem.</p>
   </aside>
 </section>
 
@@ -55,8 +55,8 @@ import { benchmarkData } from "./benchmarks";
     <li>construir o sistema em que os agentes trabalham</li>
   </ul>
   <aside class="notes">
-    <p>Mensagem: a palestra mostra cinco lugares onde o trabalho do sênior ficou mais valioso, e o último é o mais importante.</p>
-    <p>Refs: tese do brief.</p>
+    <p>Dá para escrever o código que trata a falha em minutos e passar a tarde discutindo o que a tela deveria mostrar.</p>
+    <p>Quais dessas decisões a gente consegue aproveitar na próxima mudança?</p>
   </aside>
 </section>
 
@@ -177,7 +177,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>Uma “pirâmide dos 5 focos”</h2>
+  <h2>Cinco áreas em que vale a pena investir</h2>
   <ol class="steps">
     <li>Formular o problema</li>
     <li>Definir o que é certo</li>
@@ -186,7 +186,7 @@ import { benchmarkData } from "./benchmarks";
     <li>Construir o sistema em que os agentes trabalham</li>
   </ol>
   <aside class="notes">
-    <p>Mensagem: o gargalo mudou de lugar; quando a geração acelera, o trabalho se acumula na revisão, na verificação e na entrega [R28].</p>
+    <p>Lembra da diferença entre commits e releases [R28]? Vamos acompanhar um pedido de exportação desde o ticket até a correção em produção.</p>
     <p>Refs: R28.</p>
   </aside>
 </section>
@@ -332,7 +332,7 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Fontes: <TalkReferencesLink sourceId="r11">Yang et al. (2024), SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026), Harness engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r20">Spotify Engineering (2025), Background Coding Agents: Context Engineering</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Mensagem: a pergunta deixa de ser "qual prompt" e passa a ser "qual ambiente". Este slide abre o roteiro das próximas cinco camadas.</p>
+    <p>Amanhã outro agente vai mexer nesse serviço. Como ele vai encontrar a regra que acabamos de combinar? Como vai descobrir se quebrou essa regra?</p>
     <p>Evidência: a interface para navegar, editar e receber retorno muda o desempenho do agente [R11]; relatos de engenharia descrevem documentação navegável, retorno de ferramentas e restrições verificadas por código [R22], e a preparação de contexto e de ferramentas para agentes assíncronos [R20].</p>
     <p>Refs: R11, R20, R22.</p>
   </aside>
@@ -557,7 +557,7 @@ import { benchmarkData } from "./benchmarks";
   <p class="stat">Fundamentos</p>
   <p>são o que permite dizer que algo está errado.</p>
   <aside class="notes">
-    <p>Mensagem: fundamentos continuam sendo o que permite dizer que algo está errado. [Opinião]</p>
+    <p>Por que o mesmo aviso chegaria duas vezes? Quem entende como funcionam as retentativas vai perguntar o que acontece quando o pedido já está marcado como “falhou”.</p>
     <p>Refs: nenhuma (posição do palestrante).</p>
   </aside>
 </section>
@@ -571,7 +571,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="boundary">decisões explicadas</p>
   </div>
   <aside class="notes">
-    <p>Mensagem: se quem está começando escreve menos código, a formação passa por pareamento, revisão comentada e decisões explicadas. [Opinião]</p>
+    <p>Durante o pareamento, pergunte a quem está começando o que vai acontecer quando o aviso chegar de novo. Rodem o teste juntos. Se o resultado surpreender alguém, acompanhem o pedido dentro do serviço.</p>
     <p>Refs: nenhuma (posição do palestrante).</p>
   </aside>
 </section>
@@ -579,11 +579,11 @@ import { benchmarkData } from "./benchmarks";
 <section>
   <h2>Resposta à dúvida</h2>
   <p><del>Nosso papel virou pedir a um robô para escrever o código.</del></p>
-  <p>Nosso papel é decidir o que construir, definir o que é certo, desenhar, verificar e construir o sistema em que os agentes trabalham.</p>
-  <p class="takeaway">O agente escreve código. Engenharia continua sendo nossa.</p>
+  <p>A gente decide o que construir, combina como verificar o resultado, projeta a solução e prepara o ambiente em que os agentes trabalham.</p>
+  <p class="takeaway">O agente escreve código. A responsabilidade pela engenharia continua sendo nossa.</p>
   <aside class="notes">
-    <p>Mensagem: "O agente escreve código. Engenharia continua sendo nossa."</p>
-    <p>Refs: tese do brief.</p>
+    <p>Voltando ao relatório. A correção já entrou em produção. Você abre o pedido e ainda vê “em andamento”. Para quem você liga?</p>
+    <p>O agente escreve código. A responsabilidade pela engenharia continua sendo nossa.</p>
   </aside>
 </section>
 

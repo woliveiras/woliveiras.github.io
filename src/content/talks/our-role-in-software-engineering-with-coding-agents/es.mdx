@@ -16,10 +16,10 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section class="opening">
-  <h2>¿Hemos pasado de escribir código a pedírselo a un robot?</h2>
+  <h2>¿Hemos pasado de escribir código a pedirle a un robot que lo escriba por nosotros?</h2>
   <aside class="notes">
-    <p>Esta es la pregunta que plantea la charla. Viene de su descripción.</p>
-    <p>Referencia: descripción de la charla.</p>
+    <p>Imagina que pides un informe. La exportación falla, pero en la pantalla sigue apareciendo «en curso». Un agente abre un PR. ¿Quién decide si el cambio resuelve tu problema?</p>
+    <p>Ten presente esa pregunta cuando veamos cómo se mide el progreso.</p>
   </aside>
 </section>
 
@@ -54,8 +54,8 @@ import { benchmarkData } from "./benchmarks";
     <li>construir el sistema en el que trabajan los agentes</li>
   </ul>
   <aside class="notes">
-    <p>La charla recorre cinco tareas en las que el criterio de un ingeniero sénior ha ganado valor. La última es la más importante.</p>
-    <p>Referencia: tesis de la charla.</p>
+    <p>Puedes escribir el código que gestiona el fallo en minutos y pasarte la tarde discutiendo qué debería mostrar la pantalla.</p>
+    <p>¿Qué decisiones podemos aprovechar en el siguiente cambio?</p>
   </aside>
 </section>
 
@@ -185,7 +185,7 @@ import { benchmarkData } from "./benchmarks";
     <li>Construir el sistema en el que trabajan los agentes</li>
   </ol>
   <aside class="notes">
-    <p>El cuello de botella cambia de sitio. Al acelerarse la generación de código, el trabajo se acumula en la revisión, la verificación y la entrega [R28].</p>
+    <p>¿Recuerdas la diferencia entre commits y versiones publicadas [R28]? Sigamos una solicitud de exportación desde el ticket hasta la solución en producción.</p>
     <p>Refs: R28.</p>
   </aside>
 </section>
@@ -331,7 +331,7 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Fuentes: <TalkReferencesLink sourceId="r11">Yang et al. (2024), SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026), Harness engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r20">Spotify Engineering (2025), Background Coding Agents: Context Engineering</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Pasemos de «¿qué prompt?» a «¿qué entorno?». Aquí empiezan las cinco capas que veremos a continuación.</p>
+    <p>Mañana otro agente trabajará en este servicio. ¿Cómo encontrará la regla que acabamos de acordar? ¿Cómo sabrá si la ha incumplido?</p>
     <p>La interfaz para navegar, editar y recibir información afecta al rendimiento del agente [R11]. Hay informes de ingeniería sobre documentación navegable, respuestas de herramientas y restricciones verificadas por código [R22], además de la preparación de contexto y herramientas para agentes asíncronos [R20].</p>
     <p>Refs: R11, R20, R22.</p>
   </aside>
@@ -556,7 +556,7 @@ import { benchmarkData } from "./benchmarks";
   <p class="stat">Los fundamentos</p>
   <p>te permiten reconocer que algo va mal.</p>
   <aside class="notes">
-    <p>Los fundamentos siguen siendo lo que permite reconocer un error. [Opinión]</p>
+    <p>¿Por qué llegaría dos veces el mismo aviso? Si entiendes cómo funcionan los reintentos, te preguntarás qué pasa si la solicitud ya figura como fallida.</p>
     <p>Referencias: opinión del ponente.</p>
   </aside>
 </section>
@@ -570,7 +570,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="boundary">decisiones explicadas</p>
   </div>
   <aside class="notes">
-    <p>Si quienes empiezan escriben menos código, formarse pasa por programar en pareja, comentar las revisiones y explicar las decisiones. [Opinión]</p>
+    <p>Cuando trabajéis en pareja, pídele a quien empieza que anticipe qué pasará al recibir el segundo aviso. Ejecutad la prueba juntos. Si el resultado os sorprende, seguid el recorrido de la solicitud por el servicio.</p>
     <p>Referencias: opinión del ponente.</p>
   </aside>
 </section>
@@ -581,8 +581,8 @@ import { benchmarkData } from "./benchmarks";
   <p>Nuestro trabajo es decidir qué construir, definir qué es correcto, diseñar, verificar y construir el sistema en el que trabajan los agentes.</p>
   <p class="takeaway">El agente escribe código. La ingeniería sigue siendo nuestra responsabilidad.</p>
   <aside class="notes">
-    <p>«El agente escribe código. La ingeniería sigue siendo nuestra responsabilidad».</p>
-    <p>Referencia: tesis de la charla.</p>
+    <p>Volvamos al informe. El cambio ya está en producción. Abres la solicitud y sigue «en curso». ¿A quién llamas?</p>
+    <p>El agente escribe código. La ingeniería sigue siendo nuestra responsabilidad.</p>
   </aside>
 </section>
 

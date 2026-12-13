@@ -18,8 +18,8 @@ import { benchmarkData } from "./benchmarks";
 <section class="opening">
   <h2>Has our job gone from writing code to asking a robot to write it for us?</h2>
   <aside class="notes">
-    <p>This is the question the talk sets out to answer. It comes from the talk description.</p>
-    <p>Reference: talk description.</p>
+    <p>Imagine you ask for a report. The export fails, but the screen still says “in progress.” An agent opens a PR. Who decides whether that fixes your problem?</p>
+    <p>Keep that question in mind when we look at how teams measure progress.</p>
   </aside>
 </section>
 
@@ -54,8 +54,8 @@ import { benchmarkData } from "./benchmarks";
     <li>building the system the agents work in</li>
   </ul>
   <aside class="notes">
-    <p>The talk covers five places where a senior engineer’s judgment has become more valuable. The last one matters most.</p>
-    <p>Reference: the premise of the talk.</p>
+    <p>You can write the handler in minutes and still spend the afternoon working out what the screen should show.</p>
+    <p>Which decisions can we reuse on the next change?</p>
   </aside>
 </section>
 
@@ -185,7 +185,7 @@ import { benchmarkData } from "./benchmarks";
     <li>Build the system the agents work in</li>
   </ol>
   <aside class="notes">
-    <p>The bottleneck moves. As generation speeds up, work piles up in review, verification and delivery [R28].</p>
+    <p>Remember the gap between commits and releases [R28]? Let’s follow one export request from the ticket to a working fix.</p>
     <p>Refs: R28.</p>
   </aside>
 </section>
@@ -331,7 +331,7 @@ import { benchmarkData } from "./benchmarks";
   </div>
   <p class="source">Sources: <TalkReferencesLink sourceId="r11">Yang et al. (2024), SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r22">OpenAI (2026), Harness engineering</TalkReferencesLink> · <TalkReferencesLink sourceId="r20">Spotify Engineering (2025), Background Coding Agents: Context Engineering</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Shift the question from “which prompt?” to “which environment?” This introduces the five layers that follow.</p>
+    <p>Tomorrow another agent will work on the same service. How will it find the rule we just agreed on? How will it know whether it broke it?</p>
     <p>The interface for navigation, editing and feedback affects agent performance [R11]. Engineering reports describe navigable documentation, tool feedback and constraints checked in code [R22], along with context and tool preparation for asynchronous agents [R20].</p>
     <p>Refs: R11, R20, R22.</p>
   </aside>
@@ -556,7 +556,7 @@ import { benchmarkData } from "./benchmarks";
   <p class="stat">Fundamentals</p>
   <p>help you recognize when something is wrong.</p>
   <aside class="notes">
-    <p>Understanding the fundamentals is still how you recognize that something is wrong. [Opinion]</p>
+    <p>Why might a notification arrive twice? If you understand retries, you know to ask what a second delivery does to a request that’s already marked as failed.</p>
     <p>References: speaker’s own view.</p>
   </aside>
 </section>
@@ -570,7 +570,7 @@ import { benchmarkData } from "./benchmarks";
     <p class="boundary">explaining decisions</p>
   </div>
   <aside class="notes">
-    <p>If people starting out write less code, pairing, explaining reviews and talking through decisions become central to training. [Opinion]</p>
+    <p>When pairing, ask the person starting out to predict what happens on the second delivery. Run the test together. If the result surprises either of you, trace the request through the service.</p>
     <p>References: speaker’s own view.</p>
   </aside>
 </section>
@@ -581,8 +581,8 @@ import { benchmarkData } from "./benchmarks";
   <p>Our job is to decide what to build, define what counts as correct, design and verify the change, and build the system the agents work in.</p>
   <p class="takeaway">The agent writes code. Engineering is still our responsibility.</p>
   <aside class="notes">
-    <p>“The agent writes code. Engineering is still our responsibility.”</p>
-    <p>Reference: the premise of the talk.</p>
+    <p>Back to the report. The fix is in production. You open the request and still see “in progress.” Who do you call?</p>
+    <p>The agent writes code. Engineering is still our responsibility.</p>
   </aside>
 </section>
 
