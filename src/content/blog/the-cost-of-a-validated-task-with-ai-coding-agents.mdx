@@ -2,6 +2,7 @@
 title: "Which AI Coding Tool Should You Pay For?"
 description: "A buying guide for OpenCode, Cursor, Claude Code, Codex, Antigravity, and Copilot, with a practical way to compare subscriptions by accepted task instead of nominal price."
 pubDate: "2026-11-25"
+updatedDate: "2026-12-13"
 published: true
 tags: ["ai-engineering", "ai-agents", "software-engineering", "engineering-practices", "productivity"]
 ---
@@ -18,7 +19,7 @@ Imagine that an agent saves ten minutes but adds five minutes of review and prod
 
 This article gives you a way to make that comparison. We will separate the model, the harness, and the commercial plan; examine what the public evidence can and cannot tell us about OpenCode, Cursor, Claude Code, OpenAI Codex, Gemini CLI/Antigravity, and GitHub Copilot; and turn the available numbers into a pilot you can run in your own workflow.
 
-I decided to use OpenCode, Cursor, Claude Code, Codex, Gemini and Copilot because they're the most popular ones. But you can also apply the same method I used for this analysis for any other tool.
+I chose OpenCode, Cursor, Claude Code, Codex, Gemini and Copilot for this comparison. You can apply the same method to any other tool.
 
 ## The cost of an accepted task
 
@@ -50,15 +51,15 @@ I have described this broader supervision problem in [Human Approval in Agent Wo
 
 ## Evidence from software-development studies
 
-Trying to find some kind of formula for efficiency vs cost or something else, I delved into academic and market studies on the subject.
+I went looking for a way to turn the productivity numbers in these studies into a cost estimate.
 
-Public studies do not support a universal productivity multiplier. These studies measured different things. One timed developers doing tasks. Another counted pull requests. Their percentages do not contradict each other, and neither tells us which tool is the best buy.
+The first problem is what the studies count. How long do developers spend on a task? How many tasks do they complete? These questions need different measurements.
 
-In the 2025 METR study, 16 experienced open-source maintainers completed 246 tasks in repositories they already knew. Researchers compared tasks where developers could use AI with tasks where they could not. On average, the tasks took 19% longer when AI was available. The study is a warning against assuming AI always saves time.
+In the [2025 METR study](https://arxiv.org/abs/2507.09089), 16 experienced open-source maintainers completed 246 tasks in repositories they already knew. Researchers compared tasks where developers could use AI with tasks where they could not. On average, the tasks took 19% longer when AI was available. The study is a warning against assuming AI always saves time.
 
-METR later ran a follow-up. It estimated that tasks might have been 18% faster for returning participants and 4% faster for new participants. But the results were uncertain enough that the tasks could have been faster or slower. METR also described problems with how the follow-up was run, so it does not settle the question either.
+METR later [ran a follow-up](https://metr.org/blog/2026-02-24-uplift-update/). It estimated that tasks might have been 18% faster for returning participants and 4% faster for new participants. But the results were uncertain enough that the tasks could have been faster or slower. METR also described problems with how the follow-up was run, so it does not settle the question either.
 
-A separate set of three experiments by Cui et al. involved 4,867 developers at three companies using GitHub Copilot's autocomplete. The researchers estimated about 26% more pull requests per week among developers who used the tool. That means more changes were submitted. It does not show that each change was accepted, took less time to review, or cost less to maintain.
+In [three field experiments with 4,867 developers](https://pubsonline.informs.org/doi/abs/10.1287/mnsc.2025.00535), Cui and colleagues estimated a 26.08% increase in completed tasks among developers using the coding assistant. The results varied across the three companies. That estimate doesn't tell you what your team will spend on review or maintenance.
 
 So what should you take from these numbers? There is no single productivity percentage you can apply to your team. For a buying decision, measure how long your tasks take, how many are accepted, and how much review and rework they need.
 
@@ -68,14 +69,14 @@ The central lesson is the same one discussed in [How Experienced Developers Actu
 
 The model generates and interprets text. The harness adds context, tools, permissions, retries, checkpoints, and recording. The execution environment supplies the runtime. The subscription is only the entitlement that grants access through a particular route.
 
-The same model name can therefore behave differently in two tools. In 2026, Artificial Analysis compared coding-agent harnesses and estimated a cost range of US\$ 0.11 to US\$ 0.62 per attempt for GPT-6 Luna, depending on the harness.
+Try the same model in two tools. One might send the contents of a directory to the model while the other searches for a symbol and reads two files. Even before either tool edits the code, you're paying for different inputs.
 
-Other evidence points in the same direction:
+Here’s what I would look for in a comparison.
 
-- RUNTA and Baseten measured 27,280 runs and found model–harness–task interactions.
-- Cursor's own CursorBench published scores and cost ranges for model and effort combinations, but it does not include review time or maintenance.
-- Spotify reported a 90% reduction in bulk-context token reads with a Claude Code worker, but the worker also consumed inference and could miss concurrency problems.
-- Context files and generic retrieval can increase inference cost. A short, verified specification is cheaper to reason about than a large collection of maps that may not help.
+- [RUNTA and Baseten](https://runta.com/blog/introducing-frontierharness-eval-v1-1/) ran 27,280 trials. Each of the five models had a different harness with the best cost per pass. Check which combination the benchmark actually tested.
+- [CursorBench](https://cursor.com/evals) lists scores, costs, token counts and steps. You still need to measure how much time you spend reviewing the result.
+- In [a Java monorepo experiment at Spotify](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90), delegating bulk reads to another model saved Claude about 90% of the tokens for those reads. The other model still ran inference and missed a thread-safety issue. Count both models and the work of checking the answer.
+- Compare the tokens spent loading context with the number of tasks you accept. If you send the whole repository map on every attempt, what does that extra context buy you?
 
 This does not make benchmarks useless. It makes them a starting point. A benchmark can tell you that a combination performs well on its own tests. It cannot tell you that the combination will reduce the cost of an accepted task in your repository.
 
@@ -132,7 +133,7 @@ Antigravity and Gemini CLI make browser use, IDE work, remote agents, Android wo
 
 Copilot starts at US\$ 10 for an individual Pro plan and US\$ 39 for Pro+, with Max at US\$ 100. Organizations can use Business or Enterprise plans, while AI Credits and Actions may add metered usage.
 
-The strongest case for Copilot is organizational fit. Issue and pull request context, branch protection, IDE integration, Actions, and team review live in one ecosystem. The cost includes the extra review and runner work created by an increase in pull request volume. Copilot is not free when a team adds 98% more PRs and 91% more review time.
+The strongest case for Copilot is organizational fit. Issue and pull request context, branch protection, IDE integration, Actions, and team review live in one ecosystem. If your team opens more pull requests during the pilot, count the extra review time and runner usage. The subscription price can stay the same while both costs go up.
 
 ### Features mentioned for each tool
 
@@ -183,7 +184,7 @@ $$
 
 The upgrade needs to save at least 96 minutes of human work each month to break even on labor alone.
 
-If acceptance changes, divide the total cost by the number of accepted tasks. In my research, I modeled three hypothetical routes across 40 attempts: a basic subscription with 34 accepted tasks, a premium subscription with 36, and a lower-cost API route with 33. At US\$ 50 per hour, the modeled cost per accepted task looks like this:
+Now suppose each route gets 40 attempts in a month. At US\$ 50 per hour, the basic plan costs US\$ 20 for the subscription, US\$ 10 for infrastructure and US\$ 833.33 for 1,000 minutes of human work. Divide US\$ 863.33 by 34 accepted tasks and you get **US\$ 25.39 per accepted task**. For the API example, assume US\$ 0.32 per attempt, or US\$ 12.80 for all 40, with no separate infrastructure fee.
 
 <StaticBarChart
   id="validated-task-cost-at-50-per-hour"
@@ -195,7 +196,7 @@ If acceptance changes, divide the total cost by the number of accepted tasks. In
     { label: "Lower-cost API", value: 28.67, displayValue: "US$ 28.67", detail: "33 of 40 accepted · 28 human minutes per attempt" },
   ]}
   source="Personal research"
-  note="Illustrative inputs, not measurements of specific products. Subscription scenarios include a hypothetical US$ 10/month for infrastructure."
+  note="Hypothetical inputs at US$ 50/hour. Add US$ 10/month for infrastructure to either subscription. The API route costs US$ 0.32 per attempt."
   kicker="HYPOTHETICAL SCENARIO"
 />
 
@@ -243,10 +244,13 @@ I tried to make this job easier with the following reasoning table:
 
 Without a pilot, choose the lowest-cost tier that meets every hard requirement, fits your budget, and covers your expected use. Treat this as a fit-based starting point, not proof that the option has the lowest cost per accepted task.
 
-The product with the lowest monthly price is rarely the one with the lowest cost per accepted task. The winning configuration is the one that fits the work, passes your verification, and survives rework.
+Before you upgrade, check which part of the task costs you the most. If it's the time you spend correcting the result, a higher usage limit alone won't solve that problem.
 
 ## References
 
+- Shilin Zhu. [Introducing FrontierHarness Eval v1.1](https://runta.com/blog/introducing-frontierharness-eval-v1-1/). RUNTA, industry benchmark with Baseten, November 17, 2026.
+- Cursor. [CursorBench](https://cursor.com/evals). Vendor benchmark, live results.
+- Dimitri Mazmanov. [Portal by Spotify cut my Claude Code token usage by 90%](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90). Spotify Engineering, practitioner account, September 3, 2026.
 - GitHub. [Plans for GitHub Copilot](https://docs.github.com/en/copilot/get-started/plans) and [Models and pricing for GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing). Product documentation, accessed November 25, 2026.
 - OpenAI. [Pricing](https://learn.chatgpt.com/docs/pricing), [What is ChatGPT Plus?](https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus), [Worktrees](https://learn.chatgpt.com/docs/environments/git-worktrees), and [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments). Product documentation, accessed November 25, 2026.
 - Anthropic. [Plans & pricing](https://claude.com/pricing), [Extend Claude Code](https://code.claude.com/docs/en/features-overview), and [Use Claude Code in the cloud](https://code.claude.com/docs/en/claude-code-on-the-web). Product documentation, accessed November 25, 2026.
