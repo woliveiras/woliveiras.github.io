@@ -207,36 +207,35 @@ Answer: {{answer}}
 
 The form should show `question` and `answer` as available variables. That is why this first evaluator checks answer relevance instead of groundedness. It can judge the final question-answer pair without needing retrieval context from sibling spans.
 
-Before saving, check the **Variable mapping** preview:
+Chapter 19 records the prompt version and response metadata. Those fields tell you which prompt ran, but they don’t give the judge a question and answer. Inspect the generation first. If either field is empty, leave the evaluator in draft or send this fixed pair from the demo project in an isolated development environment. The [Langfuse OpenTelemetry mapping](https://langfuse.com/faq/all/empty-trace-input-and-output) lets you supply both fields without changing the application’s capture policy.
+
+```sh
+PYTHONPATH=src python - <<'PY'
+from agent_observability.telemetry import configure_tracing, tracer
+
+provider = configure_tracing()
+try:
+    with tracer.start_as_current_span("synthetic.order.relevance") as span:
+        span.set_attribute("langfuse.observation.type", "generation")
+        span.set_attribute("langfuse.observation.input", "Where is my order?")
+        span.set_attribute("langfuse.observation.output", "Your order is in transit.")
+finally:
+    provider.force_flush(timeout_millis=5000)
+    provider.shutdown()
+PY
+```
+
+Filter by the observation name `synthetic.order.relevance` and check the **Variable mapping** preview:
 
 | Variable | Object Field | JsonPath |
 |---|---|---|
 | `{{question}}` | `Input` | Leave empty for the first run. |
 | `{{answer}}` | `Output` | Leave empty for the first run. |
+You should see “Where is my order?” and “Your order is in transit.” in separate fields. If either is blank, stop and inspect the exported attributes and Collector filters. Changing the mapping cannot recover content that never reached Langfuse.
 
-Do not map both variables to `Input`. If the preview shows an empty `Question:` or `Answer:`, the evaluator will run without useful context. Fix the mapping before executing it.
+Check that only the synthetic example matches before you click **Execute**. Look for `judge_answer_relevance_order_status_v1` under **Scores** on that observation and inspect the evaluator logs if it’s missing. Leave live evaluation off. This checks the mapping and the judge connection. You still need reviewed examples to measure agreement.
 
-To run the evaluator once against the sampled observations shown in the setup screen, click **Execute**. This is a manual run over existing observations that match the filter.
-
-To make the evaluator run on new demo traces:
-
-1. Open the running evaluator.
-2. Turn on **Edit Mode**.
-3. Enable **Run on live incoming observations**.
-4. Keep the filter at `Type = GENERATION`.
-5. Make sure the environment filter includes `development`.
-6. Keep sampling at `100%` for the local demo.
-7. Save the evaluator.
-
-Then generate a new trace from the demo:
-
-```sh
-PYTHONPATH=src python -m agent_observability.manual_scenarios prompt-management
-```
-
-Wait a few seconds, then check **Evaluation** -> **Evaluators** -> Click on the **Logs / View** button. You can also open the new trace, click the `openai.responses.create` generation observation, and check its **Scores** tab for `judge_answer_relevance_order_status_v1`.
-
-Target observations when the evaluator only needs the input and output of one operation, such as the final model generation. Langfuse's observation-level evaluators do not automatically load sibling or child observations from the same trace. If your judge needs retrieved policy documents, citations, or authorization results, write those fields onto the target observation first.
+Target observations when the evaluator only needs the input and output of one operation, such as the final model generation. Langfuse's observation-level evaluators do not automatically load sibling or child observations from the same trace. If your judge needs retrieved policy documents, citations, or authorization results, build an approved evaluation case that contains the minimum evidence the judge needs.
 
 Use the LLM judge only after you have at least a small human-reviewed set. In this chapter, creating the evaluator as a draft or testing it against a few reviewed examples is enough.
 
@@ -264,7 +263,7 @@ We can use the following table to decide whether to send content to the evaluato
 | "Is the answer grounded in the retrieved policy text?" | Not yet | The target generation observation does not include retrieved chunks. |
 | "Did the tool call follow tenant access rules?" | No, use deterministic checks | This is better handled by code and span attributes. |
 
-For the evaluator we created above, this is acceptable judge input for the local demo because the order identifier has already been redacted before it reaches the evaluator:
+Here’s a second synthetic pair. The placeholder stands in for the order identifier. The reference mode in Chapter 17 would give you only a pointer, so you couldn’t judge relevance from that pointer alone.
 
 ```text
 Question: Where is my order [ORDER_ID]?
@@ -323,6 +322,10 @@ At this point the demo should have:
 - a rule for promoting reviewed failures into a dataset.
 
 Chapter 22 turns those reviewed cases into datasets and experiments that protect releases.
+
+## References
+
+- Langfuse. [Why are trace input and output empty?](https://langfuse.com/faq/all/empty-trace-input-and-output). Langfuse documentation, OpenTelemetry input and output mapping.
 
 ## References
 
