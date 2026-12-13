@@ -2,6 +2,7 @@
 title: "Building a Personal Media Server with the *ARR Stack and Jellyfin: Breaking Free from Streaming Services"
 description: "A comprehensive guide on how I built my own automated media server using Radarr, Sonarr, Prowlarr, Jellyfin, and other open-source tools to create a personal streaming platform and reduce dependency on commercial streaming services."
 pubDate: "Tue Nov 11 16:00:00 2025 +0100"
+updatedDate: "2026-12-13"
 published: true
 tags: ["self-hosting", "docker", "automation", "open-source", "media-server"]
 ---
@@ -150,7 +151,7 @@ qBittorrent serves as your download client with a web-based interface supporting
 
 #### Gluetun - VPN Gateway
 
-For the VPN-enabled stack, Gluetun provides comprehensive privacy protection with support for over 60 VPN providers using both WireGuard and OpenVPN protocols. It includes kill switch functionality and port forwarding support, routing all traffic from *ARR apps and qBittorrent through the VPN. It even provides an HTTP proxy on port 8888 for additional flexibility.
+In this setup, Gluetun acts as the VPN gateway for the media management and download services. Jellyfin stays on the local network.
 
 #### FlareSolverr - Cloudflare Bypass
 
@@ -213,12 +214,12 @@ It’s straightforward and efficient for local network access.
 
 The VPN stack uses a more sophisticated setup:
 
-```
+```text
 Gluetun VPN Gateway
 ├── Services routed through VPN:
-│   ├── qBittorrent (anonymous torrenting)
-│   ├── Prowlarr (hidden indexer requests)
-│   ├── FlareSolverr (bypass detection)
+│   ├── qBittorrent
+│   ├── Prowlarr
+│   ├── FlareSolverr
 │   ├── Radarr, Sonarr, Lidarr
 │   └── LazyLibrarian, Bazarr
 │
@@ -227,7 +228,7 @@ Gluetun VPN Gateway
     └── Jellyseerr (local web interface)
 ```
 
-This architecture ensures that torrent traffic remains always anonymous while indexer searches are hidden from your ISP. Meanwhile, streaming stays fast on your local network without any VPN overhead for media playback, giving you the best of both worlds: privacy where you need it and performance where it matters.
+When I play a movie at home, Jellyfin can stream it directly over the LAN. The VPN changes the route for the other services in the diagram. It doesn’t make me anonymous. As the [Electronic Frontier Foundation explains](https://ssd.eff.org/module/choosing-vpn-thats-right-you), a VPN shifts trust to another provider, and services can still identify you through your account.
 
 ### Storage Structure
 
@@ -670,3 +671,7 @@ Beyond the practical benefits, I've gained invaluable technical skills in Docker
 If you've been frustrated with the fragmentation and cost of streaming services, I encourage you to explore self-hosting your own media server. The Stack*RR project provides everything you need to get started, and the open-source community is there to help along the way.
 
 Happy streaming!
+
+## References
+
+- Electronic Frontier Foundation. [Choosing the VPN That's Right for You](https://ssd.eff.org/module/choosing-vpn-thats-right-you). Surveillance Self-Defense guide, reviewed July 28, 2026.
