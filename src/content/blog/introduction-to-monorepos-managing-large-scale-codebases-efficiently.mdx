@@ -2,6 +2,7 @@
 title: "Introduction to Monorepos: Managing Large-Scale Codebases Efficiently"
 description: "An introduction to monorepos, exploring their history, benefits, and practical applications in managing large-scale codebases efficiently."
 pubDate: "Wed Sep 17 20:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["engineering", "javascript", "dependency-management", "monorepos",]
 ---
@@ -37,9 +38,9 @@ Lerna, besides being a build tool, also helps with repository management, perfor
 
 ## What monorepos actually are
 
-Monorepos are an architectural model where we have all parts of our application (or even the entire company's source code) in a single repository, in isolation. That is, even though the codes are all in one place, it doesn't mean they aren't logically separated and can even be published without interfering with each other. To understand what monorepos are, let's look at their relatives: the polyrepo and monolithic repos.
+In a monorepo, several projects share a repository. Each project can have its own dependencies, tests and build. Let’s separate two questions. Where does the code live? What has to ship together?
 
-In an architectural model where we have several repositories (polyrepo), we can have applications and libraries coexisting, where the libraries are installed in the applications but are not in the same repository. We have one repository per library (logical context/domain) and one repository per application. The deployments of the applications do not depend on the deployments of the libraries to occur, and vice versa.
+In this polyrepo example, each application and library has its own repository. An application can stay on an older release of a library until it’s ready to upgrade.
 
 ```mermaid
 flowchart TD
@@ -47,9 +48,9 @@ flowchart TD
     lib1[lib 1]
     lib2[lib 2]
     lib3[lib 3]
-    app1[aplicação 1]
-    app2[aplicação 2]
-    app3[aplicação 3]
+    app1[App 1]
+    app2[App 2]
+    app3[App 3]
 
     lib1 --> lib2
     lib1 --> app1
@@ -60,28 +61,28 @@ flowchart TD
   end
 ```
 
-In the monolithic repo model, besides having everything in a single repository, it's all interconnected in a way that you can't deploy that authentication library without deploying the application. This is because, in addition to the repository being unique (single repo), we have a monolithic application in this repository.
+Now imagine an authentication module compiled into a monolithic application. To ship a fix to that module, you deploy the application. Moving the module into a separate folder wouldn’t change that.
 
 
 ```mermaid
 flowchart TD
   subgraph "single-repo monolith"
-    box["Aplicação 1<br/>Aplicação 2<br/>Aplicação 3<br/>Lib 1<br/>Lib 2<br/>Lib 3"]
+    box["App 1<br/>App 2<br/>App 3<br/>Lib 1<br/>Lib 2<br/>Lib 3"]
   end
 ```
 
-When we have a monorepo, we maintain the existence of a single repository, but the source code has its logical separation. We can deploy modules that are inside the repositories within our monorepo separately, just like in the polyrepo architecture, but we also maintain local dependency management, just like in a single-repo monolith.
+You can also keep three applications in one repository and give each its own build and deployment pipeline.
 
 ```mermaid
 flowchart TB
   subgraph monorepo
-    lib1[Lib 1] -- mesma base de código --> app1[Aplicação 1]
-    lib2[Lib 2] -- mesma base de código --> app2[Aplicação 2]
-    lib3[Lib 3] -- mesma base de código --> app3[Aplicação 3]
+    lib1[Lib 1] --> app1[App 1]
+    lib2[Lib 2] --> app2[App 2]
+    lib3[Lib 3] --> app3[App 3]
   end
 ```
 
-Notice that there is a very big difference between a monolithic repository and a monorepo. The fact that there is logical separation between the repositories completely changes how we will work within the monorepo. Being able to deploy or build a single application without running the others is very different from the monolith model, where we would always have to perform the task for everything inside the repository.
+If you change Lib 1, can you build and deploy App 1 alone? In this example you can, provided the pipeline knows which projects depend on Lib 1 and the applications can run independently. Putting everything in the same repository gives you neither guarantee.
 
 ## Example of a workflow with a monorepo
 

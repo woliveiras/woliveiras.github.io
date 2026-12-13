@@ -2,6 +2,7 @@
 title: "What are the advantages and disadvantages of using monorepos in your projects?"
 description: "An in-depth analysis of the advantages and disadvantages of using monorepos in software development, exploring their impact on collaboration, code sharing, dependency management, and scalability."
 pubDate: "Wed Sep 17 22:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["engineering", "javascript", "dependency-management", "monorepos",]
 ---
@@ -33,18 +34,18 @@ Some of the advantages of using monorepos:
 
 ### Ease of sharing code
 
-Sharing code today is not difficult; you can easily create a library, export it to a registry (like NPM, pip, Ruby Gems), and import it into another project. However, with monorepos, it becomes easier, without the need for a package manager or a new deployment for all projects to have access to the new code when we make a change. Using monorepos, we can simply write the code for the new module and import it into all applications with a single PR. It would not be necessary to deploy that module to a registry, install it in an application, and only then be able to use it.
+In a workspace, we can change a shared component and update the applications that use it in one pull request. The package manager can resolve the library locally, so we don’t have to publish an intermediate release to a registry just to try the change. The applications still need to ship before users see it.
 
 
 ### Dependency management
 
 When we have many projects scattered across a company or community, at some point we will face the challenge of updating dependencies in all these repositories. And most of the time, due to this effort, projects are running with different versions of the same library. This may not seem like a big problem, but when we are in large-scale teams and projects, this lack of consistency creates difficulties in debugging, information security problems, and inconsistent user flows.
 
-In a monorepo, we have a single source of truth that controls the versions of the libraries installed in our project, and these versions are installed everywhere. By upgrading a library's version in the repository, all applications begin to use this new version.
+A monorepo makes it easier to find every application that depends on a library and test an upgrade across them. If you want one version everywhere, you still need a shared dependency policy and a check that enforces it.
 
 ### Atomic commits
 
-When we need to change something common across projects, such as a new convention, a new pattern, or even dependency management, the biggest challenge in large teams is having to notify all the teams or go into each repository to make the change. Atomic commits are these large changes made all at once. Since we have access to the entire codebase of all teams, we can perform a quick refactoring, changing everything at once. This allows for rapid organizational-level refactoring. Any change that needs to happen across the entire company can be done at once, and often, by an IDE or command line.
+Suppose we rename a function in a library and update both applications that call it. We can commit all three changes together. Anyone checking out that commit gets the new function and the updated callers. The deployments may still happen at different times.
 
 
 ### Facilitating collaboration between teams via inner source
@@ -103,7 +104,7 @@ A major challenge we had when using Microsoft Teams Foundation before it became 
 
 ### Deployment time
 
-To deploy an application in a monorepo, many integration tests will be performed, which take longer to run but are extremely necessary to ensure that a change does not break all other applications, and therefore the deployment time will increase. By using caching processes in CI/CD tools, we can significantly reduce deployment time. Monorepo management tools can also cache changes and therefore perform procedures only for what has actually been altered. However, a repository with a lot of code will indeed take a long time to pass through the CI/CD pipeline.
+If every commit triggers integration tests for every application, a small change can sit in CI for a long time. A dependency graph helps you select the affected projects, and a cache can save you from repeating work. Change a library used by every application, though, and you may still need the whole suite.
 
 ### The difficulty of contributing to open source monorepos
 
