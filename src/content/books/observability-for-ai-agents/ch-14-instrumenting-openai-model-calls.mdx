@@ -40,7 +40,7 @@ This chapter touches four files:
 
 ## What belongs on the model span
 
-Treat each OpenAI request as one `CLIENT` span. If the application retries the request three times, record three model spans under one parent operation. A retry is a new provider attempt, not an invisible implementation detail.
+Record one `CLIENT` span for each attempt. If the first request fails and the application retries twice, the trace contains three model spans under one parent operation. The example below disables SDK retries so each attempt is visible to the application.
 
 | Question | Span evidence |
 |---|---|

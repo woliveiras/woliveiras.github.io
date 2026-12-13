@@ -528,7 +528,7 @@ Even then, which wait are we talking about? The time it takes to start reading o
 | Cost per completed task | Total cost of all attempts divided by the number of successfully completed tasks. |
 | Throughput | How many tasks we successfully complete per unit of time. |
 
-Notice the word *visible*. We often measure **time to first token (TTFT)** at the model API. If our application buffers the response for inspection, the customer could still be looking at an empty chat window when that timer stops. To find out when they can start reading, we need a timestamp from the client.
+Notice the word *visible*. A model server can measure **time to first token (TTFT)** when it generates the first token. Our application can measure when it receives the first text delta. Network delays and buffering can separate those two events. If our application buffers the response for inspection, the customer could still be looking at an empty chat window when that timer stops. To find out when they can start reading, we need a timestamp from the client.
 
 The same distinction applies to task completion. Our agent can reply “Your refund request is pending” almost immediately. We might have to wait much longer to find out whether the refund went through.
 

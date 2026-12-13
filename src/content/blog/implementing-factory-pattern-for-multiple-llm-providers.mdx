@@ -80,7 +80,7 @@ The `provider_name` property enables logging, debugging, and monitoring. When tr
 
 The `supports_streaming` property has a default implementation that returns True, reflecting the reality that most modern LLM providers support streaming responses. Concrete implementations can override this if needed, though in practice, streaming support is ubiquitous enough that the default suffices.
 
-This abstraction is deliberately minimal. Earlier iterations included methods for token counting, cost estimation, and rate limit handling. These proved to be premature optimizations that added complexity without corresponding value. Token counting varies so dramatically between providers that a unified interface provided little benefit. Cost estimation requires provider-specific pricing data that changes frequently. Rate limiting is best handled by the providers' own client libraries, which implement exponential backoff and retry logic specific to each service.
+This abstraction is deliberately minimal. Earlier iterations included methods for token counting, cost estimation, and rate limit handling. These proved to be premature optimizations that added complexity without corresponding value. Token counting varies so dramatically between providers that a unified interface provided little benefit. Cost estimation requires provider-specific pricing data that changes frequently. If the provider client's retry policy fits the task budget, we can let the client handle transient failures. When we need to trace or limit each attempt, we can move retries into the application and disable them in the client.
 
 So, maybe, in the future we could extend the base class with additional methods if a common need arises. For now, however, the simplicity of this interface is its strength. It provides just enough structure to enable polymorphism without overcomplicating the design.
 
@@ -122,7 +122,7 @@ class GeminiProvider(BaseLLMProvider):
             **kwargs: Additional configuration
 
         Raises:
-            ValueError: If api_key is empty or invalid
+            ValueError: If api_key is empty or contains only whitespace
         """
         if not api_key or not api_key.strip():
             raise ValueError("Gemini API key is required and cannot be empty")
@@ -158,7 +158,7 @@ If you don't understand the models settings and inference parameters, check thes
 
 The constructor signature explicitly declares required and optional parameters. This explicitness serves multiple purposes. It provides IDE autocomplete and type checking during development. It generates clear documentation through docstrings. Most importantly, it enables validation at the provider boundary, failing fast with meaningful error messages rather than propagating configuration errors deeper into the application.
 
-The API key validation demonstrates defensive programming appropriate for production systems. We check not just for the presence of the parameter but also for meaningful content, catching configuration errors like accidentally setting the API key to an empty string or whitespace. The error message is specific and actionable, immediately pointing developers to the configuration problem. We coud also validate the key format with regex, but that would risk false negatives if the provider changes key formats in the future, making the validation brittle and the need for refactoring.
+An empty API key is easy to catch before the first request. A nonempty string passes this check even if the provider has revoked the key.
 
 After validation, we delegate to the parent constructor, passing all configuration as keyword arguments. This preserves the configuration in `self.config` for use in `get_llm()`. The separation between construction and LLM instantiation is deliberate. Construction happens once during application startup, while `get_llm()` might be called multiple times if the application needs to create fresh instances. This pattern also facilitates testing, as we can instantiate providers without triggering potentially expensive or side-effect-laden LLM client creation.
 
@@ -196,7 +196,7 @@ class OpenAIProvider(BaseLLMProvider):
             **kwargs: Additional configuration
 
         Raises:
-            ValueError: If api_key is empty or invalid
+            ValueError: If api_key is empty or contains only whitespace
         """
         if not api_key or not api_key.strip():
             raise ValueError("OpenAI API key is required and cannot be empty")
@@ -280,7 +280,7 @@ class OllamaProvider(BaseLLMProvider):
 
 Notice that Ollama has no API key parameter. It requires a base_url instead, defaulting to the standard local Ollama service address. The constructor does not perform API key validation because none is needed. This demonstrates how our abstraction accommodates both cloud-based API providers and local deployment scenarios without forcing unnecessary parameters.
 
-The validation strategy also differs. For cloud providers, we validate API keys eagerly at construction time because invalid keys are unambiguous failures. For Ollama, we cannot validate connectivity at construction time without introducing network I/O and timing dependencies. Instead, we rely on the ChatOllama client to fail explicitly when invoked if the service is unavailable. This is appropriate because Ollama availability may change during application runtime as users start and stop the local service.
+The Gemini and OpenAI constructors check that a key is present. We find out whether the provider accepts it when we make a request. Likewise, we find out whether the local Ollama service is reachable when we invoke the model.
 
 Each provider implementation is self-contained, importing only its specific LangChain integration and depending only on the base class. This modularity means we can add new providers without modifying existing ones, adhering to the open-closed principle. When someone adds a LangChain integration, we can add support by creating a new provider class without touching existing code.
 
@@ -355,15 +355,15 @@ def get_llm_provider(provider_name: str, **kwargs) -> BaseLLMProvider:
 
 The registry uses class objects as values, not instances. This is important because class instantiation happens at the call site of `get_llm_provider`, not at module import time. If we stored instances in the registry, we would need to initialize them during module loading, requiring configuration to be available at import time and making testing significantly more complex.
 
-The factory function performs some important operations. First, it normalizes the provider name to lowercase, eliminating a common source of configuration errors where someone specifies "OpenAI" instead of "openai". This defensive approach recognizes that configuration often comes from environment variables or YAML files where case consistency is not enforced.
+Direct callers can pass `OpenAI` to the factory because it lowercases the name. The settings example below validates the name before calling the factory, so use lowercase values in `LLM_PROVIDER`.
 
-Second, it validates that the requested provider exists in the registry. The error message is designed for operator comprehension, listing all available providers. When a configuration error occurs at 3 AM during an incident, clear error messages accelerate remediation. The message tells the operator not just that something is wrong but specifically what valid options exist. But be careful with exposing too much information in error messages in production systems, as it could lead to **security vulnerabilities**.
+If the requested name is missing from the registry, the error lists the providers available in this deployment.
 
-Third, it retrieves the provider class from the registry and instantiates it with the provided keyword arguments. This instantiation may fail if required parameters are missing, but that failure happens at the provider level with provider-specific error messages. The factory does not attempt to validate provider-specific parameters because doing so would require duplicating the validation logic already present in each provider's constructor.
+The factory passes the keyword arguments to the selected constructor, which checks its own requirements.
 
-Finally, it logs the creation event at the info level. This logging is valuable for debugging configuration issues and monitoring provider usage patterns in production. The log message includes the provider's self-reported name rather than the input parameter, which serves as an additional verification that instantiation succeeded correctly.
+The factory logs the provider name after construction. That tells us which class we instantiated. We still need request-level telemetry to see which calls succeeded.
 
-The factory function is pure from an external perspective. It has no module-level state beyond the immutable registry. It can be called multiple times with the same arguments and will create independent provider instances each time. This purity simplifies testing and makes the behavior predictable.
+Each call creates a fresh instance. The registry is a mutable dictionary, so a test that replaces a provider class should restore the original entry afterward.
 
 One might ask why we use a simple dictionary registry rather than a more sophisticated plugin system with automatic discovery. The answer lies in the principle of appropriate complexity. Our system has five providers, all of which are known at development time. A plugin discovery system would add complexity for dynamic loading, error handling in the discovery process, and ordering or priority resolution. None of these provide value for our use case. When the set of providers is known and stable, explicit registration is clearer and more maintainable than implicit discovery.
 
@@ -423,7 +423,7 @@ class Settings(BaseSettings):
 
     # LLM Provider Configuration
     llm_provider: Literal["ollama", "gemini", "openai", "anthropic", "groq"] = "ollama"
-    llm_model: str = "deepseek-r1:8b"
+    llm_model: str | None = None
     llm_temperature: float = 0.7
     llm_max_tokens: int = 1024
 
@@ -437,6 +437,14 @@ class Settings(BaseSettings):
     # OpenAI
     openai_api_key: str = ""
     openai_model: str = "gpt-5-mini"
+
+    # Anthropic
+    anthropic_api_key: str = ""
+    anthropic_model: str = ""
+
+    # Groq
+    groq_api_key: str = ""
+    groq_model: str = ""
 
     # Agent
     max_conversation_turns: int = 20
@@ -457,11 +465,11 @@ def get_settings() -> Settings:
 
 Learn more about Pydantic Settings in the [official documentation](https://docs.pydantic.dev/latest/concepts/pydantic_settings/).
 
-The `llm_provider` field uses Pydantic's `Literal` type to constrain valid values to the exact set of supported providers. This provides compile-time checking in type-aware IDEs and runtime validation that rejects invalid provider names. If someone sets `LLM_PROVIDER=gpt4` in their environment variables, Pydantic will reject it at application startup with a clear error message listing valid options. This fail-fast behavior prevents misconfiguration from propagating into production.
+Python's `typing.Literal` lists the five provider names. A static type checker can flag an unsupported value in Python code. Pydantic validates the value at runtime when we load the settings. Try setting `LLM_PROVIDER=gpt4` and calling `get_settings()` in a fresh process.
 
 Each provider has dedicated configuration fields. The Gemini provider needs `gemini_api_key` and `gemini_model`. OpenAI needs `openai_api_key` and `openai_model`. The pattern continues for all providers. This might seem redundant since only one provider runs at a time, but it provides important benefits. First, it makes configuration self-documenting. Someone examining the settings can immediately see what each provider requires. Second, it simplifies environment management across deployments. A single `.env` file can contain configuration for all providers, and the application selects the relevant subset based on `llm_provider`. Third, it enables rapid provider switching without configuration file editing.
 
-The shared parameters, `llm_model`, `llm_temperature`, and `llm_max_tokens`, serve as overrides when specified. This design supports both global defaults and provider-specific customization. If `llm_model` is set, it overrides the provider-specific default. This is particularly useful when experimenting with different models within the same provider family.
+Leave `LLM_MODEL` unset to use the selected provider’s model. Set it only when you want to override that choice. Clear the override when switching providers unless the new provider supports the same model ID.
 
 The `model_config` specifies that Pydantic should read from a `.env` file and treat environment variable names case-insensitively. The case insensitivity is pragmatic. Environment variables are conventionally uppercase in Unix systems, but the Pydantic fields are lowercase Python identifiers. Case-insensitive matching bridges this gap transparently.
 
@@ -506,7 +514,7 @@ def _build_provider_config(settings) -> dict:
         "groq": lambda: {
             **base_config,
             "api_key": settings.groq_api_key,
-            "model": settings.groq_model or settings.groq_model,
+            "model": settings.llm_model or settings.groq_model,
         },
     }
 
@@ -514,7 +522,13 @@ def _build_provider_config(settings) -> dict:
     if not builder:
         raise ValueError(f"Unsupported provider: {settings.llm_provider}")
 
-    return builder()
+    config = builder()
+    name = settings.llm_provider.upper()
+    if not config["model"].strip():
+        raise ValueError(f"Set {name}_MODEL or LLM_MODEL")
+    if "api_key" in config and not config["api_key"].strip():
+        raise ValueError(f"Set {name}_API_KEY")
+    return config
 
 
 # Usage in LLM service initialization
@@ -528,13 +542,13 @@ The `_build_provider_config` function maps from the flat settings structure to p
 
 This configuration building approach centralizes the logic for translating environment variables into provider parameters. When providers have different parameter names or requirements, this function handles the mapping. It is the only place in the application that knows about these provider-specific details. The rest of the application works with the abstract provider interface.
 
-The environment-driven configuration approach provides powerful deployment flexibility. A developer can run the application locally with Ollama by setting `LLM_PROVIDER=ollama` in their `.env` file. The same codebase deployed to staging with `LLM_PROVIDER=groq` uses the Groq API. Production with `LLM_PROVIDER=openai` uses OpenAI. No code changes, no build differences, just configuration.
+For example, set `LLM_PROVIDER=groq`, `GROQ_API_KEY`, and `GROQ_MODEL` in staging. Only the selected builder runs, so local Ollama users can leave the cloud settings empty.
 
 ## Integration with the Application Layer
 
 With our factory, providers, and configuration system in place, we can examine how the application layer integrates with this architecture. The application should be completely agnostic about which provider is running. It should work with an abstract LLM interface, making the provider implementation a pure deployment concern.
 
-In our medical assistant application, an LLMService class serves as the primary integration point:
+In our medical assistant application, `LLMService` uses the `_build_provider_config` function defined above. Keep that function in the same module as the service. The excerpts below focus on the handoff to the agent and omit the graph setup.
 
 ```python
 from src.agents.medical_agent import MedicalAgent
@@ -554,7 +568,7 @@ class LLMService:
         settings = get_settings()
 
         # Build provider configuration based on selected provider
-        provider_config = self._build_provider_config(settings)
+        provider_config = _build_provider_config(settings)
 
         # Get LLM provider
         provider = get_llm_provider(
@@ -566,11 +580,6 @@ class LLMService:
         self.agent = MedicalAgent(llm=provider.get_llm())
 
         logger.info(f"LLM service initialized with provider: {settings.llm_provider}")
-
-    def _build_provider_config(self, settings) -> dict:
-        """Build configuration for the selected provider."""
-        # Configuration building logic as shown earlier
-        pass
 
     async def generate_response(
         self,
@@ -605,6 +614,13 @@ class LLMService:
             # Add current user message
             messages.append(HumanMessage(content=user_message))
 
+            state = {
+                "messages": messages,
+                "session_id": session_id,
+                "user_id": user_id,
+                "language": language,
+            }
+
             # Run agent
             result = await self.agent.run(state)
 
@@ -627,9 +643,9 @@ The LLMService constructor handles all provider initialization. It loads setting
 
 This separation of concerns is architecturally significant. The business logic of the medical assistant, the symptom collection flow, the alarm sign detection, the conversation management, all of this exists independently of the LLM provider. We can change providers, swap models, or even change the underlying framework without touching the business logic.
 
-The error handling in `generate_response` demonstrates another benefit of this architecture. Errors from any provider are caught uniformly and handled consistently. We do not need provider-specific error handling because the LangChain abstraction layer normalizes most failure modes. Rate limiting, API errors, network failures, they all manifest as exceptions that we catch and handle generically.
+The service returns the same message to the user on failure. The code deciding whether to retry still needs to distinguish temporary failures from configuration errors.
 
-The logging shows which provider is active at service initialization. This creates an audit trail in application logs showing exactly which LLM processed each request. In production environments with multiple deployments or canary releases, this logging is invaluable for correlating behavior with provider configuration.
+The initialization log records which provider the service selected. If you also use a fallback, record the provider and model for each attempt.
 
 The MedicalAgent that receives the LLM instance is completely provider-agnostic. It uses the LangChain BaseChatModel interface, which all our providers satisfy:
 
@@ -656,10 +672,8 @@ class MedicalAgent:
         ])
 
         chain = prompt | self.llm
-        response = chain.invoke({"user_message": user_message})
-
-        # Process response
-        return state
+        response = chain.invoke({"user_message": state["messages"][-1].content})
+        return {**state, "messages": [*state["messages"], response]}
 ```
 
 The agent uses the LLM through LangChain's chain abstraction. The `|` operator creates a processing pipeline where the prompt template feeds into the LLM. This works identically whether the LLM is ChatOpenAI, ChatGoogleGenerativeAI, ChatAnthropic, or any other LangChain-compatible model.
@@ -679,8 +693,8 @@ Configuration management in multi-environment deployments requires careful organ
 # Choose your LLM provider: ollama, gemini, openai, anthropic, groq
 LLM_PROVIDER=ollama
 
-# Model configuration (overrides provider defaults)
-LLM_MODEL=deepseek-r1:8b
+# Optional override for the selected provider
+# LLM_MODEL=deepseek-r1:8b
 LLM_TEMPERATURE=0.7
 LLM_MAX_TOKENS=1024
 
@@ -694,21 +708,28 @@ OLLAMA_BASE_URL=http://localhost:11434
 # ============================================
 # GEMINI
 # ============================================
-# Get API key: https://https://aistudio.google.com
+# Get API key: https://aistudio.google.com
 # Models: gemini-2.5-flash, gemini-2.5-pro
-GEMINI_API_KEY=your-gemini-api-key-here
+GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
 
-# Additional providers follow same pattern...
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-5-mini
+
+# Set the model ID and key for the provider you select.
+ANTHROPIC_API_KEY=
+ANTHROPIC_MODEL=
+GROQ_API_KEY=
+GROQ_MODEL=
 ```
 
-This documentation serves multiple audiences. Developers reference it when setting up local environments. DevOps engineers use it when configuring deployment pipelines. The comments about free tiers and usage limits help teams make cost-conscious provider selections.
+Keep credentials out of the committed example. Supply the selected provider’s key through your local environment or deployment configuration.
 
 In production environments managed by orchestration platforms like Kubernetes, environment variables come from `ConfigMaps` and `Secrets` rather than `.env` files. The application code remains unchanged because Pydantic Settings reads from the process environment regardless of how variables are set. This consistency across configuration sources is valuable.
 
 Error handling requires attention to provider-specific failure modes despite our abstraction. While LangChain normalizes many errors, providers exhibit distinct behaviors under failure conditions. OpenAI's rate limiting returns specific error codes that enable exponential backoff retry strategies. Anthropic has different rate limit windows. Gemini may trigger safety filters that other providers do not implement. Ollama can fail if the local service stops.
 
-The application should implement graceful degradation for transient provider failures. A retry mechanism with exponential backoff handles temporary network issues or rate limiting. More sophisticated implementations might maintain a fallback provider configuration, automatically switching from a primary provider to a backup if the primary experiences sustained failures.
+Suppose we allow three attempts in the application and the SDK also makes up to three attempts per call. A persistent failure could trigger nine requests. In [chapter 14 of Observability for AI Agents](/books/observability-for-ai-agents/chapters/instrumenting-openai-model-calls/), we disable SDK retries and let the application record one span per attempt. The first request and two retries use the entire three-attempt budget. If we switch providers, the fallback also needs to fit within the [remaining task budget](/posts/understanding-guardrails-in-ai-agents/#how-much-work-can-the-agent-do).
 
 Cost monitoring becomes critical when using multiple paid providers. Each provider has different pricing models. OpenAI charges per token with different rates for input and output. Anthropic has similar token-based pricing but different rate schedules. Gemini offers free tiers with rate limits, then charges beyond those limits. Understanding actual costs requires tracking token usage and applying provider-specific pricing.
 
@@ -744,7 +765,7 @@ logger.info(
     "LLM request completed",
     extra={
         "provider": provider.provider_name,
-        "model": settings.llm_model,
+        "model": provider_config["model"],
         "session_id": session_id,
         "latency_ms": latency,
         "input_tokens": input_tokens,
