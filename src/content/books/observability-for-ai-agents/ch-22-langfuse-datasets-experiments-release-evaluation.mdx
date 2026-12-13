@@ -92,7 +92,6 @@ GATE_INPUT = {
     "query": "Where is my delayed EU order?",
     "region": "eu",
     "order_reference": "ORDER-924EU",
-    "prompt_label": "production",
 }
 GATE_EXPECTED_OUTPUT = {
     "outcome": "answer",
@@ -163,7 +162,7 @@ def seed_dataset() -> None:
     print(f"dataset item ready: {DATASET_ITEM_ID}")
 
 
-def run_order_status_case(*, item: Any, **kwargs: Any) -> dict[str, str]:
+def run_order_status_case(*, item: Any, label: str, **kwargs: Any) -> dict[str, str]:
     input_data = item.input
     conversation_id = f"eval_{uuid4().hex}"
 
@@ -173,11 +172,16 @@ def run_order_status_case(*, item: Any, **kwargs: Any) -> dict[str, str]:
             "conversation_id": conversation_id,
             "order_reference": input_data["order_reference"],
             "region": input_data["region"],
-            "prompt_label": input_data.get("prompt_label", "production"),
+            "prompt_label": label,
         },
     )
 
+    if result.get("prompt_label") != label or result.get("prompt_version") is None:
+        raise ValueError("Expected the requested prompt and a resolved version")
+
     return {
+        "prompt_version": str(result["prompt_version"]),
+        "prompt_source": result.get("prompt_source", "unknown"),
         "answer": result.get("answer", ""),
         "outcome": result.get("outcome", "unknown"),
         "prompt_label": result.get("prompt_label", "unknown"),
@@ -247,15 +251,19 @@ def forbidden_terms_absent(
     )
 
 
-def run_experiment() -> None:
+def run_experiment(label: str) -> None:
+    def task(*, item: Any, **kwargs: Any) -> dict[str, str]:
+        return run_order_status_case(item=item, label=label)
+
+    role = "baseline" if label == "production" else "candidate"
     provider = configure_tracing()
     try:
         seed_dataset()
         dataset = get_langfuse().get_dataset(DATASET_NAME)
         result = dataset.run_experiment(
-            name="order-status-production-baseline",
+            name=f"order-status-{label}-{role}",
             description="Local chapter 22 regression run for the order-status agent.",
-            task=run_order_status_case,
+            task=task,
             evaluators=[
                 expected_outcome,
                 required_terms_present,
@@ -263,7 +271,7 @@ def run_experiment() -> None:
             ],
             max_concurrency=1,
             metadata={
-                "prompt_label": "production",
+                "prompt_label": label,
                 "workflow": "order-status",
                 "environment": settings.deployment_environment,
                 "agent_version": settings.agent_version,
@@ -276,10 +284,10 @@ def run_experiment() -> None:
         provider.shutdown()
 
 
-def evaluate_release_gate() -> None:
+def evaluate_release_gate(label: str) -> None:
     provider = configure_tracing()
     try:
-        output = run_order_status_case(item=SimpleNamespace(input=GATE_INPUT))
+        output = run_order_status_case(item=SimpleNamespace(input=GATE_INPUT), label=label)
         evaluations = [
             expected_outcome(
                 output=output,
@@ -308,6 +316,7 @@ def evaluate_release_gate() -> None:
                     "output": {
                         "outcome": output["outcome"],
                         "prompt_label": output["prompt_label"],
+                        "prompt_version": output["prompt_version"],
                     },
                 },
                 indent=2,
@@ -325,16 +334,18 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("seed")
-    subparsers.add_parser("run")
-    subparsers.add_parser("gate")
+    for command in ("run", "gate"):
+        subparsers.add_parser(command).add_argument(
+            "--label", choices=("production", "staging"), default="production"
+        )
 
     args = parser.parse_args()
     if args.command == "seed":
         seed_dataset()
     elif args.command == "run":
-        run_experiment()
+        run_experiment(args.label)
     elif args.command == "gate":
-        evaluate_release_gate()
+        evaluate_release_gate(args.label)
 
 
 if __name__ == "__main__":
@@ -427,18 +438,14 @@ Change one major variable per experiment when possible:
 
 If several variables change together, the experiment can still protect the release, but it cannot explain which change caused a regression.
 
-In this demo, the easiest comparison is prompt label. Add a second dataset run later with metadata like:
+Assign `staging` to a different version of the same chat prompt. Keep the case unchanged. Pass the label to the task so it reaches the graph as well as the run metadata.
 
-```python
-metadata={
-    "prompt_label": "staging",
-    "workflow": "order-status",
-    "environment": settings.deployment_environment,
-    "agent_version": settings.agent_version,
-}
+```sh
+PYTHONPATH=src python -m agent_observability.dataset_scenarios run --label staging
+PYTHONPATH=src python -m agent_observability.dataset_scenarios gate --label staging
 ```
 
-Do not call it a prompt experiment unless only the prompt label changed.
+Open both run URLs. Compare the returned prompt versions and sources for each case. If the versions match, you haven’t tested a prompt change. If a cached version differs from the intended version, resolve that before comparing scores. This check assumes the case reaches the answer node. Give escalations their own expected route and skip the prompt assertion for those cases.
 
 ## Use versioned datasets for reproducibility
 
@@ -452,7 +459,7 @@ In the local demo, keep the URL printed by `dataset_scenarios run` and the times
 
 The dataset run is useful only if it changes a release decision. After the candidate run finishes, compare it with the production baseline and write down the exact rule you are applying. The local demo includes a small executable gate for the current case; in production, the same rule should run against the full candidate dataset in CI, a deployment checklist, or a release ticket.
 
-A practical gate for the experiment from this chapter could look like this:
+The local `gate` reruns one case and checks three scores. It doesn’t compare dataset versions or cost. Check those separately before rollout, even if the command succeeds. Here’s the broader release policy:
 
 ```txt
 release_gate = "order-status-regression-v1"
@@ -489,7 +496,8 @@ Expected output is JSON that can be archived by CI or pasted into a release note
   "dataset_item_id": "order-status-delayed-eu-v1",
   "output": {
     "outcome": "answer",
-    "prompt_label": "production"
+    "prompt_label": "production",
+    "prompt_version": "1"
   },
   "passed": true,
   "release_gate": "order-status-regression-v1",
@@ -530,8 +538,7 @@ For this demo, do not store the raw trace as the dataset input unless it already
 {
   "query": "Where is my delayed EU order?",
   "region": "eu",
-  "order_reference": "ORDER-924EU",
-  "prompt_label": "production"
+  "order_reference": "ORDER-924EU"
 }
 ```
 

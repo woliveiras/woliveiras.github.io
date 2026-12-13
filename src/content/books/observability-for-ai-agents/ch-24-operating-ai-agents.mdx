@@ -116,11 +116,11 @@ Before rollout:
 2. Run the regression dataset:
 
    ```sh
-   PYTHONPATH=src python -m agent_observability.dataset_scenarios run
+   PYTHONPATH=src python -m agent_observability.dataset_scenarios run --label staging
    ```
 
 3. Open the printed dataset run URL, or go to **Evaluation** -> **Datasets** -> `order-status-regression` -> **Runs**.
-4. Compare the candidate run with the previous baseline run.
+4. Save both run URLs. For this prompt comparison, confirm that the candidate resolved the intended staging version and the baseline used a different production version. Check that the dataset, model and workflow stayed the same.
 5. Confirm that the required scores passed:
 
    | Score | Pass condition in this local demo | What it protects |
