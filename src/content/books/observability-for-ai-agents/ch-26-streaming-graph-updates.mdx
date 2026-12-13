@@ -93,7 +93,10 @@ def stream_agent_updates(initial_state: AgentState) -> Iterator[dict[str, Any]]:
     state = dict(initial_state)
     state.setdefault(
         "budget",
-        ExecutionBudget(max_iterations=8, max_model_calls=2),
+        ExecutionBudget(
+            max_iterations=settings.max_agent_iterations,
+            max_model_calls=settings.max_model_calls,
+        ),
     )
     state.setdefault(
         "progress",

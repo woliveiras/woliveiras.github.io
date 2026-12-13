@@ -85,6 +85,7 @@ The check must happen before the operation that would exceed the budget. A span 
 Now update `src/agent_observability/graph.py`. Add `budget` and budget-stop fields to the existing `AgentState` from Chapter 16:
 
 ```python
+from .config import settings
 from .runtime import BudgetExceeded, ExecutionBudget
 
 
@@ -164,7 +165,10 @@ def run_agent(initial_state: AgentState) -> AgentState:
     state = dict(initial_state)
     state.setdefault(
         "budget",
-        ExecutionBudget(max_iterations=8, max_model_calls=2),
+        ExecutionBudget(
+            max_iterations=settings.max_agent_iterations,
+            max_model_calls=settings.max_model_calls,
+        ),
     )
 
     with agent_task_span(
@@ -288,7 +292,10 @@ def run_agent(initial_state: AgentState) -> AgentState:
     state = dict(initial_state)
     state.setdefault(
         "budget",
-        ExecutionBudget(max_iterations=8, max_model_calls=2),
+        ExecutionBudget(
+            max_iterations=settings.max_agent_iterations,
+            max_model_calls=settings.max_model_calls,
+        ),
     )
     state.setdefault(
         "progress",
@@ -1078,7 +1085,7 @@ At this point the demo should have:
 - feedback events that use bounded values and trusted trace mapping;
 - explicit behavior for telemetry backend failure by action class.
 
-Chapter 18 turns those expectations into Langfuse product views: sessions, users, prompt versions, scores, evaluators, and datasets. Chapter 23 turns the full contract into tests.
+In Chapter 18 you’ll follow a conversation across sessions and users. Chapters 19 through 22 cover prompts, scores, evaluators and datasets. Chapter 23 tests selected parts of the telemetry contract.
 
 ## References
 
