@@ -2,6 +2,7 @@
 title: "How to run linters in GitHub Actions for pull requests"
 description: "Ensure code quality with linters in GitHub Actions for pull requests. Automating linting on opened, reopened, or synchronized PRs."
 pubDate: "Mar 25 2025"
+updatedDate: "2026-12-13"
 published: true
 tags:
   [
@@ -10,7 +11,7 @@ tags:
   ]
 ---
 
-Integrating linters into our GitHub Actions workflow for pull requests is a simple yet powerful way to improve code quality and streamline our development process. By automating linting, we can ensure that our code meets the standards, reduce the risk of errors, and create more maintainable code.
+A pull request should run the same lint command you use locally. Start by checking the script name in your `package.json`.
 
 To run the GitHub Action in our pull request, we need the dispatcher `on: pull_request` and the types of interactions that will trigger this routine.
 
@@ -45,15 +46,17 @@ jobs:
 
 Don't forget to use the command to run the linter you have in your `package.json`.
 
-For example, if we're using in your package.json a structure like this:
+Suppose you have this script in `package.json`.
 
 ```json title="package.json"
+{
   "scripts": {
-    "lint:check": "eslint .",
-  },
+    "lint:check": "eslint ."
+  }
+}
 ```
 
-With the command `lint:check`. We need to put it in our GitHub Action.
+Use `npm run lint:check` in the workflow too.
 
 ```yml title="on_pull_request.yml" ins={13}
 jobs:
@@ -71,7 +74,7 @@ jobs:
         run: npm run lint:check
 ```
 
-The full script will be this:
+Here’s the complete workflow for that script.
 
 ```yml title="on_pull_request.yml"
 name: Running Linter in Pull Requests
@@ -95,5 +98,5 @@ jobs:
       - name: install dependencies
         run: npm ci
       - name: npm lint
-        run: npm run lint
+        run: npm run lint:check
 ```
