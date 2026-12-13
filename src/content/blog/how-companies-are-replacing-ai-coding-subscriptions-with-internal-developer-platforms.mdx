@@ -1,5 +1,5 @@
 ---
-title: "How Companies Are Replacing AI Coding Subscriptions with Internal Developer Platforms"
+title: "Which Parts of an AI Coding Subscription Can Companies Bring In-House?"
 description: "Companies are unbundling coding assistants into internal agents, gateways, private inference, tools, and governance. Real deployments show why control often moves in-house before frontier inference does."
 pubDate: "2026-08-09"
 published: true
@@ -195,9 +195,9 @@ This route replaces a public SaaS data boundary without requiring the customer t
 
 ### Infralovers: one Mac Mini, OpenCode clients, and an honest fallback
 
-Infralovers tested a Mac Mini M4 with 32 GB of memory running Ollama behind a self-hosted Headscale control server and Tailscale clients. Developers ran OpenCode locally against the shared OpenAI-compatible endpoint. The example exposed Qwen3-Coder 30B and Llama 3.1 8B locally, with Claude Sonnet 4.5 as fallback ([Infralovers, March 3, 2026](https://www.infralovers.com/blog/2026-03-03-company-ai-solved-mac-mini-opencode/)).
+Infralovers tested a Mac Mini M4 with 32 GB of memory running Ollama behind a self-hosted Headscale control server and Tailscale clients. Developers ran OpenCode locally against the shared OpenAI-compatible endpoint. The sample OpenCode configuration lists Qwen3-Coder 30B and Llama 3.1 8B locally, with Claude Sonnet 4.5 as fallback ([Infralovers, March 3, 2026](https://www.infralovers.com/blog/2026-03-03-company-ai-solved-mac-mini-opencode/)).
 
-This was a proof-of-concept evaluation, not a blueprint. The company publishes no team size and calls its local-versus-cloud split a hypothesis. Responses slowed noticeably when three or more developers shared the same 14-billion-parameter model; long runs, parallel agents, and large contexts would outgrow one Mac Mini quickly.
+The team describes an ongoing evaluation. It gives no team size and treats the split between local and cloud work as a hypothesis. In a separate observation, three or more developers using a 14B model at the same time saw slower responses. The write-up doesn't identify that model in the sample configuration. You can't use that observation to predict how many simultaneous requests the 30B or 8B model will handle.
 
 The decoupled client and endpoint keep routine work on the team network and permit external fallback when local capability is insufficient. A small team can measure workloads before buying a cluster: standardize the endpoint and client, then decide which inference belongs behind them.
 
@@ -446,7 +446,7 @@ The right boundary depends on workload, risk, utilization, and operational capab
 - [Business Insider Japan: Walmart and Code Puppy](https://www.businessinsider.jp/article/2606walmart-code-puppy-ai-anthropic-claude-code-openai-codex/)
 - [Zup Innovation: Building an Internal Coding Agent](https://arxiv.org/html/2604.09805)
 - [Mistral AI: Introducing Mistral Code](https://mistral.ai/news/mistral-code/)
-- [Infralovers: Mac Mini, OpenCode, Ollama, and Headscale evaluation](https://www.infralovers.com/blog/2026-03-03-company-ai-solved-mac-mini-opencode/)
+- Matthias Theuermann. [Evaluating a Company-Internal AI Stack: Mac Mini + OpenCode + Headscale](https://www.infralovers.com/blog/2026-03-03-company-ai-solved-mac-mini-opencode/). Infralovers engineering blog, March 3, 2026.
 - [JetBrains: How Mellum was trained for code completion](https://blog.jetbrains.com/ai/2025/04/mellum-how-we-trained-a-model-to-excel-in-code-completion/)
 - [GitLab Duo self-hosted model documentation](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/)
 - [vLLM automatic prefix caching](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/)
