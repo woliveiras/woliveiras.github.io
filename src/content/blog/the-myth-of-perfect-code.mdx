@@ -34,7 +34,11 @@ In my experience, trying to apply 100% of these “best practices” can actuall
 
 If perfection is a myth, what should guide us? I firmly believe the ultimate goal isn’t architectural “perfection” or blindly following a dogma (for me, clean code is a religion: on paper it’s nice, but its cultists are often annoying and tend to poison the environments they’re in). The goal is **practical** code—code that’s easy to understand, easy to change, easy to test, and easy to throw away when necessary.
 
-In other words, the code needs to be **easy to understand**, so that another developer (or you, six months from now) can quickly grasp its purpose, flow, and behavior—without having to study for five years until they “truly understand DDD” just to figure out what you meant when you modeled that domain. It also needs to be **easy to debug**: when a problem shows up, the root cause should be findable without an endless forensic investigation, and well-defined responsibilities help a lot here. On top of that, it should be **easy to change**, so you can add features, adjust behavior, or optimize parts without constantly fearing you’ll break something critical in some other layer the developer didn’t even know existed. And finally, it should be **easy to delete**, so removing obsolete code or discontinued features is safe and has minimal side effects—usually a sign of low coupling and well-managed dependencies. You don’t want deletion to be so painful that you forget to remove something and leave garbage in the system—or worse, security holes.
+Can another developer (or you, six months from now) **understand** why the code works this way? When something fails, is it **easy to debug**, or do you need an endless forensic investigation to find the cause?
+
+I also want code that’s **easy to test**. If I can reproduce a bug in a small test, I can see it fail before I touch the implementation and pass after the fix. That makes the code **easier to change**.
+
+And finally, it should be **easy to delete**. You don’t want deletion to be so painful that you leave garbage in the system or, worse, security holes.
 
 To me, that’s the real meaning of “clean code” in practice: code that makes the team’s life easier and supports the product’s evolution over time.
 
@@ -46,7 +50,7 @@ So how do we achieve good maintainability without falling into the perfection tr
 
 That foundation becomes much safer when you invest in **useful tests** (unit, integration, end-to-end) as living documentation of expected behavior, creating the safety net that gives you confidence to change what needs changing. So: write tests. Pair that with **documentation**, even if minimal: comments that explain *why* complex decisions were made (not *what* the code does, which should be clear from names and structure) and a `README.md` that doesn’t leave the next engineer in the dark. And maybe most importantly for keeping momentum, adopt **continuous (and small) refactoring**, following the “boy scout rule” of leaving the campsite a little cleaner than you found it—stacking daily improvements without the pressure of getting everything right on the first try. Combine that with **team communication** to align on trade-offs, because best practices are rarely universal: the best practice is what works for *your team* and *your project* at that moment.
 
-## Perfection Is a Journey, Not a Destination
+## When to stop polishing
 
 Clean Code principles and the many architectural approaches are incredibly valuable tools—but they must be applied with judgment and flexibility. They’re guides, not rigid laws. The project context, the team’s maturity, deadlines, and the nature of requirements should always shape how those principles are applied.
 
