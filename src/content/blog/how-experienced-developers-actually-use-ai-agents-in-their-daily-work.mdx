@@ -1,7 +1,8 @@
 ---
 title: "How Experienced Developers Actually Use AI Agents in Their Daily Work"
-description: "A data-driven look at how professional developers really use AI coding agents like GitHub Copilot and Claude. Spoiler: they don't vibe code."
+description: "How developers in a field study and survey used coding agents, which tasks they delegated, and why they kept control over design and review."
 pubDate: "2026-02-25"
+updatedDate: "2026-12-13"
 published: true
 tags: ["ai-agents", "ai-engineering", "engineering-practices", "collaboration", "software-engineering"]
 ---
@@ -27,13 +28,13 @@ The researchers conducted a two-part study: **13 field observations** (watching 
 3. **Suitability**: for what purposes are agents good (or bad)?
 4. **Sentiments**: how do they feel about it?
 
-The most important finding: **professional developers do not vibe code**. Instead, they carefully control the agents through planning and supervision, leveraging their expertise to guide results.
+What stood out to me was how much planning and supervision the developers in the study put into the work they delegated.
 
 ## Vibe Coding vs. Controlled Coding
 
-The term "vibe coding" was popularized by Andrej Karpathy to describe a style of AI-assisted development where you _"fully give in to the vibes"_, _"forget that the code even exists"_, and _"don't read the diffs anymore"_. It sounds liberating for some of us, and for quick prototypes or personal experiments, it might be fun.
+As [Huang et al.](https://arxiv.org/abs/2512.14012) explain in section 6.3, Andrej Karpathy popularized the term “vibe coding” for a style of development where you let the model write the code and stop reading the diffs. I can see the appeal for a quick prototype or a weekend experiment.
 
-But the research shows that experienced developers take a fundamentally different approach. They don't hand over control to the agent. They treat the agent more like a **junior developer** who needs clear instructions, constant supervision, and thorough code review.
+The approach I recognized in the study was closer to working with a **junior developer**. You give clear instructions, stay available to guide the work and review what changed.
 
 In practice, controlled coding starts with **planning before delegating**. Developers think through the architecture and break down problems into smaller, well-defined tasks before asking the agent to implement anything. They then **provide rich context**; writing detailed prompts, referencing existing code, explaining constraints, and setting expectations for the output. Once the agent produces something, they **validate every output**, reviewing all generated code, running tests, and verifying that the agent didn't introduce subtle bugs or unnecessary complexity. And when the agent makes mistakes (and it does), they **iterate and correct**, refining prompts, rejecting outputs, and guiding the agent toward the correct solution.
 
@@ -51,13 +52,15 @@ For me, this aligns with what I see in my day-to-day work. The developers who ge
 
 ## The 10x Productivity Myth
 
-One of the most interesting data points from the broader literature referenced in the study challenges the "10x developer" narrative that AI enthusiasts love to promote.
+Two other studies cited in the paper made me think about what we count as success.
 
-A randomized controlled trial found that **experienced open-source maintainers were actually 19% slower** when allowed to use AI tools (Becker et al., 2025). And an agentic system deployed in an issue tracker achieved only an **8% complete success rate**; meaning only 8% of its autonomous attempts resulted in a merged pull request (Takerngsaksiri et al., 2025).
+In a [randomized trial by Becker et al.](https://arxiv.org/abs/2507.09089), 16 experienced open-source developers working in familiar repositories took **19% longer** to complete tasks when they could use early-2025 AI tools.
 
-And we don't need to look only at academic studies to see the risks of unsupervised AI agents. In early 2026, it was [reported](https://www.theguardian.com/technology/2026/feb/20/amazon-cloud-outages-ai-tools-amazon-web-services-aws) that Amazon Web Services suffered at least **two outages** caused by its own AI tools. In the most notable incident, in December 2025, engineers allowed Amazon's Kiro agentic coding tool to make changes autonomously, and the AI decided the best course of action was to **delete and recreate the environment**, causing a [13-hour disruption](https://www.silicon.co.uk/e-innovation/artificial-intelligence/amazon-ai-cloud-628790) to AWS Cost Explorer in one of Amazon's cloud regions in China.
+[Takerngsaksiri et al.](https://arxiv.org/abs/2411.12924) tracked issues where developers used HULA, a system with human review built into the workflow. **8% of those issues** ended with a merged HULA-assisted PR. If you start counting only after someone opens a PR, the number changes to **56 out of 95**, or 59%. Think about how much work you leave out when you start measuring at the PR.
 
-As a senior AWS employee [told the Financial Times](https://futurism.com/artificial-intelligence/amazon-ai-aws-outages): _"The engineers let the AI agent resolve an issue without intervention. The outages were small but entirely foreseeable."_ In both incidents, the engineers didn't require a second person's approval before finalizing the changes. Amazon's response was to call it "user error, not AI error" and a "coincidence" that AI was involved, but security researchers disagreed. As one researcher pointed out, **AI agents don't have full visibility into the context in which they're running**. They don't understand how customers might be affected or what the cost of downtime might be. This is exactly what the study's findings predict: without human supervision and control, agents make confident decisions that can have serious consequences.
+The same question about who controls the work comes up in production. [Futurism, covering the Financial Times reporting](https://futurism.com/artificial-intelligence/amazon-ai-aws-outages), described a 13-hour AWS disruption in December 2025 involving Kiro. Employees described two incidents and said changes went ahead without a second person’s approval.
+
+[The Guardian](https://www.theguardian.com/technology/2026/feb/20/amazon-cloud-outages-ai-tools-amazon-web-services-aws) reported that Amazon disputed the number of incidents affecting AWS and attributed the problem to human error. Security researcher Jamieson O’Reilly raised a concern that matters to me here. An agent working on one task may have no idea what restarting a service will do to customers. Who checks that before the change goes through?
 
 These numbers and real-world incidents stand in very sharp contrast to the claims you see on social media, where people confidently describe building entire applications in minutes with AI agents.
 
@@ -71,7 +74,7 @@ The study also explored developers' emotional experience with agents, and the re
 
 Experienced developers generally feel **positive** about incorporating agents into their workflow. They appreciate the speed boost for repetitive tasks, the ability to scaffold code quickly, and the reduced friction for tasks outside their primary expertise.
 
-But that positive sentiment comes with a critical caveat: **they need to feel in control**. When the agent behaves predictably and responds well to guidance, developers enjoy working with it. When the agent hallucinate, produce unnecessarily complex code, or ignore instructions, frustration builds.
+But that enthusiasm depends on **feeling in control**. Developers get frustrated when the agent hallucinates, produces unnecessarily complex code or ignores instructions.
 
 The key insight here is that developer satisfaction with AI agents is directly tied to **agency and control**. Developers don't want a black box that writes code for them. They want a powerful tool that responds to their direction. The moment the agent feels unpredictable or uncontrollable, the experience turns negative.
 
@@ -125,5 +128,8 @@ And if you're still learning, don't worry that AI will make your skills obsolete
 
 ## References
 
-- Huang, R., Reyna, A., Lerner, S., Xia, H., & Hempel, B. (2025). _Professional Software Developers Don't Vibe, They Control: AI Agent Use for Coding in 2025_. [arXiv:2512.14012](https://arxiv.org/abs/2512.14012)
-- Karpathy, A. (2025). _Vibe Coding_. [https://karpathy.ai/blog/vibe-coding.html](https://karpathy.ai/blog/vibe-coding.html)
+- Ruanqianqian Huang et al. [Professional Software Developers Don't Vibe, They Control: AI Agent Use for Coding in 2025](https://arxiv.org/abs/2512.14012). arXiv preprint 2512.14012v1, submitted December 16, 2025. No venue listed on the record.
+- Joel Becker et al. [Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity](https://arxiv.org/abs/2507.09089). arXiv preprint 2507.09089v2, revised July 25, 2025. No venue listed on the record.
+- Wannita Takerngsaksiri et al. [Human-In-the-Loop Software Development Agents](https://arxiv.org/abs/2411.12924). arXiv 2411.12924v2, revised January 10, 2025. The record lists ICSE SEIP 2025.
+- Frank Landymore. [Amazon's Blundering AI Caused Multiple AWS Outages](https://futurism.com/artificial-intelligence/amazon-ai-aws-outages). Futurism, news article, February 21, 2026.
+- Aisha Down. [Amazon’s cloud ‘hit by two outages caused by AI tools last year’](https://www.theguardian.com/technology/2026/feb/20/amazon-cloud-outages-ai-tools-amazon-web-services-aws). The Guardian, news article, February 20, 2026.
