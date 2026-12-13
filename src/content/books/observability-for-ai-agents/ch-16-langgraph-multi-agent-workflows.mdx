@@ -49,6 +49,8 @@ class AgentState(TypedDict, total=False):
     order_reference: str
     region: str
     policy_document_ids: list[str]
+    policy_text: str
+    delayed: bool
     memory_record_types: list[str]
     order_state: str
     answer: str
@@ -125,6 +127,7 @@ def retrieve_policy_node(state: AgentState) -> dict[str, Any]:
         region=state["region"],
     )
     return {
+        "policy_text": "\n".join(document.text for document in documents),
         "policy_document_ids": [
             document.document_id for document in documents
         ],
@@ -150,7 +153,16 @@ def fetch_order_node(state: AgentState) -> dict[str, Any]:
         order_reference=state["order_reference"],
         subject_id=state["conversation_id"],
     )
-    return {"order_state": order.state}
+    return {"order_state": order.state, "delayed": order.delayed}
+
+
+def order_question(state: AgentState) -> str:
+    return (
+        f"Question: {state['query']}\n"
+        f"Order state: {state['order_state']}\n"
+        f"Delayed: {state['delayed']}\n"
+        f"Shipping policy: {state['policy_text']}"
+    )
 
 
 @traced_node("compose_answer")
@@ -160,12 +172,14 @@ def compose_answer_node(state: AgentState) -> dict[str, Any]:
         input_items=[
             {
                 "role": "user",
-                "content": state["query"],
+                "content": order_question(state),
             },
         ],
     )
     return {"answer": answer}
 ```
+
+Use only the synthetic policy fixtures from Chapter 15 here. Keep the policy text in the model input and out of span attributes. The stub supplies no delivery date, so the answer should acknowledge that gap instead of inventing an estimate.
 
 The example uses `conversation_id` as the subject identifier to keep the chapter small. In a real application, use the authenticated subject or tenant-scoped principal, not an arbitrary conversation handle.
 
@@ -293,7 +307,7 @@ The terminal should print:
 answer
 ```
 
-A healthy sequential trace now has this shape:
+Chapter 15 uses a local order stub, so the tool span has no HTTP child. If you connect an instrumented HTTP client later, look for its span under the tool. For now, expect this trace:
 
 ```txt
 invoke_agent order-status
@@ -303,7 +317,6 @@ invoke_agent order-status
     memory.read customer-profile
   workflow.node fetch_order
     execute_tool fetch_order_status
-      HTTP GET order service
   workflow.node classify_outcome
   workflow.route outcome
   workflow.node compose_answer

@@ -95,6 +95,8 @@ class AgentState(TypedDict, total=False):
     order_reference: str
     region: str
     policy_document_ids: list[str]
+    policy_text: str
+    delayed: bool
     memory_record_types: list[str]
     order_state: str
     answer: str
@@ -149,7 +151,7 @@ def compose_answer_node(state: AgentState) -> dict[str, Any]:
         input_items=[
             {
                 "role": "user",
-                "content": state["query"],
+                "content": order_question(state),
             },
         ],
     )
@@ -415,7 +417,7 @@ def compose_answer_node(state: AgentState) -> dict[str, Any]:
         input_items=[
             {
                 "role": "user",
-                "content": state["query"],
+                "content": order_question(state),
             },
         ],
     )
@@ -634,7 +636,7 @@ try:
         input_items=[
             {
                 "role": "user",
-                "content": state["query"],
+                "content": order_question(state),
             },
         ],
     )
@@ -652,7 +654,7 @@ except ModelUnavailable:
         input_items=[
             {
                 "role": "user",
-                "content": state["query"],
+                "content": order_question(state),
             },
         ],
     )

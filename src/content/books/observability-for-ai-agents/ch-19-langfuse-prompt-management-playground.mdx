@@ -75,13 +75,15 @@ Use this user message:
 Question: {{query}}
 Region: {{region}}
 Order state: {{order_state}}
+Delayed: {{delayed}}
+Shipping policy: {{policy_text}}
 Policy document IDs: {{policy_document_ids}}
 Memory categories: {{memory_record_types}}
 ```
 
 Save the prompt. If Langfuse creates version `1`, assign the `production` label to that version. The runtime code in the next section will fetch `order-status-answer` by name and label, so the name and label must match exactly.
 
-Keep raw retrieved chunks out of the default template unless Chapter 7's content-capture policy explicitly allows them. The template can receive document IDs and state categories without becoming a content sink.
+Use the short, synthetic shipping rules from Chapter 15. The IDs tell you which documents the retriever found. The text tells the model what to do. Keep production documents out of this exercise and keep the text out of telemetry.
 
 ## Install the Langfuse SDK
 
@@ -174,9 +176,9 @@ def get_order_status_prompt(
 
 The `tracing_enabled=False` line is intentional. In this demo, the Langfuse SDK is only used to fetch the managed prompt. Trace export still goes through our OpenTelemetry SDK, the local Collector, and Langfuse's OTLP endpoint. If the Langfuse SDK also configures tracing, the Python process can print `Overriding of current TracerProvider is not allowed` because two libraries tried to install the global OpenTelemetry provider.
 
-The client is created lazily through `get_langfuse()` so unit tests can import modules without requiring Langfuse credentials immediately. Tests can monkeypatch `get_langfuse()` before any network client is constructed.
+Creating the client lazily lets a test replace `get_langfuse()` before any network call. Chapter 12 still constructs `Settings` at import time. Set the required environment variables before importing the module. Use dummy values in offline tests that replace the clients.
 
-Then update `src/agent_observability/graph.py`.
+In `src/agent_observability/graph.py`, add `prompt_name: str`, `prompt_version: int` and `prompt_label: str` to `AgentState` before building the graph. Otherwise the graph can drop your label and silently use the default.
 
 Add the `get_order_status_prompt` import near the other local imports at the top of the file:
 
@@ -199,6 +201,8 @@ def compose_answer_node(state: AgentState) -> dict[str, Any]:
             "query": state["query"],
             "region": state["region"],
             "order_state": state.get("order_state", "unknown"),
+            "delayed": str(state["delayed"]),
+            "policy_text": state["policy_text"],
             "policy_document_ids": state.get("policy_document_ids", []),
             "memory_record_types": state.get("memory_record_types", []),
         },

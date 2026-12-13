@@ -50,16 +50,8 @@ Open `src/agent_observability/graph.py`. In the existing `AgentState` class, add
 
 ```python title="src/agent_observability/graph.py"
 class AgentState(TypedDict, total=False):
-    query: str
-    conversation_id: str
-    order_reference: str
-    region: str
-    policy_document_ids: list[str]
-    memory_record_types: list[str]
-    order_state: str
-    answer: str
-    outcome: str
-    escalation_reason: str
+    # Keep all fields from the previous chapters, including budget,
+    # progress, policy_text, delayed and the managed prompt fields.
     escalation_channel: str
     capture_mode: str
     capture_policy_version: str
