@@ -2,6 +2,7 @@
 title: "Caching Considerations and Stale-While-Revalidate"
 description: "How to think about caching for SSR, SSG/ISR, and client fetches, and how stale-while-revalidate keeps pages fast and fresh."
 pubDate: "Sun Nov 30 16:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["nextjs", "performance", "architecture"]
 ---
@@ -20,27 +21,35 @@ Caching is the main lever to make pages fast *and* fresh. Done well, it cuts lat
 
 ## Stale-While-Revalidate in practice
 
-Stale-while-revalidate serves the last cached response immediately (the “stale” part), then kicks off a background fetch to refresh the cache (the “revalidate” part). Users get fast responses, and the cache self-heals to stay reasonably fresh. The trade is a small staleness window in exchange for much lower latency and origin load.
+Suppose you’re caching a public list of articles. You can reuse the list for a minute. For another 30 seconds, you’re willing to show the old list while you fetch a new one. After that, you’d rather wait. Those are two separate decisions.
 
-Let's look at how to implement SWR patterns across different layers in pure JavaScript first.
+Here’s a browser example for a single public endpoint. The URL identifies the entire response. Don’t use that key for data that varies by account.
 
 ```js
 const cache = new Map();
+const pending = new Map();
 
-async function fetchWithSWR(url, ttlMs = 60_000) {
-  const now = Date.now();
+async function fetchWithSWR(url, ttlMs = 60_000, staleMs = 30_000) {
   const cached = cache.get(url);
-
-  // If we have fresh-ish data, return it immediately
-  if (cached && now - cached.timestamp < ttlMs) {
-    // Fire-and-forget background refresh
-    refresh(url);
-    return cached.data;
+  if (cached) {
+    const age = Date.now() - cached.timestamp;
+    if (age < ttlMs) return cached.data;
+    if (age < ttlMs + staleMs) {
+      if (!pending.has(url)) {
+        refreshOnce(url).catch(err => console.error('Refresh failed', err));
+      }
+      return cached.data;
+    }
   }
+  return refreshOnce(url);
+}
 
-  // Otherwise fetch fresh data and cache it
-  const data = await refresh(url);
-  return data;
+function refreshOnce(url) {
+  if (!pending.has(url)) {
+    const request = refresh(url).finally(() => pending.delete(url));
+    pending.set(url, request);
+  }
+  return pending.get(url);
 }
 
 async function refresh(url) {
@@ -57,7 +66,7 @@ fetchWithSWR('/api/articles')
   .catch(err => console.error(err));
 ```
 
-This simple pattern returns cached data right away if it’s within the TTL, while a background refresh updates the cache. The next caller sees fresher data without waiting for the network.
+At 45 seconds, reading the list costs you no network request. At 70 seconds, two readers of the same cache get the old list and share one refresh. If it fails, the timestamp stays where it was. At 90 seconds, the caller waits for a successful fetch or gets an error.
 
 Now we can see how frameworks and libraries implement SWR patterns.
 
@@ -74,19 +83,19 @@ export async function getStaticProps() {
 }
 ```
 
-The CDN serves the static page instantly. After 120 seconds, the next request triggers a background rebuild; subsequent users see the fresh version.
+With [time-based ISR](https://nextjs.org/docs/pages/guides/incremental-static-regeneration), the first request after 120 seconds can still receive the previous page. Visitors see the replacement once regeneration succeeds.
 
 ### Next.js fetch options (App Router)
 
 ```jsx
 // Inside a Server Component
 const res = await fetch('https://api.example.com/articles', {
-  next: { revalidate: 120 }, // ISR-style
+  next: { revalidate: 120 },
 });
 const articles = await res.json();
 ```
 
-`next.revalidate` sets an SWR window for server components: serve cached HTML, then refresh on schedule.
+Here, `next.revalidate` applies to the data returned by [the server-side fetch](https://nextjs.org/docs/app/api-reference/functions/fetch). It doesn’t schedule a page rebuild every two minutes.
 
 ### Client-side SWR library
 
@@ -107,18 +116,13 @@ The hook returns cached data instantly, then refetches in the background when th
 
 ## Choosing TTL and revalidation
 
-TTL is about tolerable staleness. Volatile data (prices, inventory) gets short windows; slow-changing content (docs, blogs) can sit longer. Even SSR can benefit from a small TTL at the CDN to absorb spikes, as long as you segment what is cacheable vs personalized. Align headers with each layer: `s-maxage` for CDNs, `max-age` for browsers, and `stale-while-revalidate` where supported to serve quickly while refreshing in the background. For per-user responses, be explicit: mark them `no-store` so nothing leaks across sessions.
+Start with the oldest result a reader can safely use. If a price has to be current at checkout, recheck it there. A short TTL on the catalog page can still leave someone looking at yesterday’s price.
 
-## Common mistakes
+Cache public responses at the edge when everyone can reuse them. A cache header applies to the whole response. If the HTML includes someone’s account balance, keep that response out of shared caches. You can serve a public shell separately and request the balance with a private, uncached endpoint.
 
-One of the most wasteful patterns is treating every page as SSR and omitting cache headers. Without `s-maxage` or similar directives, the CDN can’t help you, and every request hammers the origin. Another silent failure is configuring ISR once and forgetting its revalidation window; if you never rebuild or revalidate, “static” pages can drift wildly out of date. A more dangerous bug is caching personalized responses: unless you set `no-store` for per-user data, you risk leaking one user’s content to another. Finally, don’t rely solely on client caches for pages that need SEO: bots and first-time visitors still need real HTML on first paint, serve content from the server or static output before layering client-side refreshes.
+When testing [server rendering](/posts/difference-between-ssr-ssg-csr-and-isr/), check what happens on the first request **after** expiry. Does the reader wait, see the previous value, or get an error? Repeat the test with the origin unavailable. That’s where you’ll see whether the policy you chose matches the code you wrote.
 
-## A simple playbook
+## References
 
-For **public, mostly static pages**, lean on SSG or ISR and let the CDN carry the load. Pick a `revalidate` that matches how often the content changes; marketing sites and docs often need hours or days, news might need minutes. For **public pages that must be fresh per request**, use SSR but still give CDNs an `s-maxage` for the cacheable parts, and mark personalized sections `no-store` so they never leak. In **authenticated, app-like experiences**, a server-rendered shell can improve perceived speed, while client-side caches (SWR/React Query) keep interactive data snappy without pounding the origin. For **high-traffic APIs**, cache GETs at the CDN, add an origin cache or queue to shield databases, and let clients use SWR to smooth out latency and spikes.
-
-Caching well is about setting the right expectations: decide how stale is acceptable, how often to refresh, and which layer—edge, server, or client—does the work. Explicitness in headers and TTLs turns caching from a guess into a design choice.
-
-## Conclusion
-
-Good caching is deliberate. Decide what can be shared and for how long, choose the right layer to hold it, and use stale-while-revalidate to keep responses both fast and trustworthy. Make freshness an explicit choice, not a guess. Use TTLs, headers, and revalidation hooks—so users, bots, and backends all benefit from predictable performance instead of surprises.
+- Vercel. [How to implement Incremental Static Regeneration (ISR)](https://nextjs.org/docs/pages/guides/incremental-static-regeneration). Next.js Pages Router documentation, updated May 21, 2025.
+- Vercel. [fetch](https://nextjs.org/docs/app/api-reference/functions/fetch). Next.js App Router API reference, updated August 18, 2026.

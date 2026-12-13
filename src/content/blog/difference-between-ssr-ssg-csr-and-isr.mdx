@@ -2,6 +2,7 @@
 title: "Difference Between SSR, SSG, CSR, and ISR"
 description: "A conceptual look at the rendering models behind modern web apps—what SSR, SSG, CSR, and ISR are, how they work, and the trade-offs behind each."
 pubDate: "Sun Nov 30 14:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["react", "nextjs", "performance", "ssr", "frontend", "web"]
 ---
@@ -13,7 +14,7 @@ How a web page becomes HTML for the user is a core architectural choice. `SSR`, 
 Think of the lifecycle of a page as three moments:
 
 1) **Build time**: assets are generated before any request exists. All pages share the same snapshot of data baked into the HTML (SSG) unless you rebuild.
-2) **Request time**: a user requests a URL; the server can do work now. Data can be personalized and always fresh, but you pay server latency on every hit (SSR).
+2) **Request time**. The server can personalize the page when the request reaches it. The data may still come from a cache (SSR).
 3) **Client time**: the browser runs JavaScript after receiving a page. Data is fetched and rendered in the browser, trading initial speed/SEO for flexibility (CSR). ISR mixes 1 and 2 by regenerating static pages on a schedule.
 
 Each rendering mode chooses a different moment to produce HTML (and sometimes to refresh it).
@@ -22,7 +23,7 @@ Don't worry about the names here, you'll understand them right now!
 
 ## What each model does
 
-**SSR (Server-Side Rendering)** renders the page on every request. The server assembles HTML with the latest data and sends a fully rendered document to the browser. This means users and crawlers see fresh content immediately, but each request incurs server work and round-trip latency. It’s ideal for personalized dashboards, rapidly changing inventories, or anything that must reflect “now,” but it demands good caching and capacity planning.
+**SSR (Server-Side Rendering)** assembles HTML when a request reaches the renderer. Think of a dashboard that greets you by name and shows your balance. The greeting can be correct even if the balance comes from a five-minute-old API response. Check the [caching policy](/posts/caching-considerations-and-stale-while-revalidate/) of each data source and the finished page.
 
 ```mermaid
 sequenceDiagram
@@ -119,7 +120,7 @@ export default function Product({ product }) {
 }
 ```
 
-`getServerSideProps` runs on every request, pulls fresh data, and the server returns fully rendered HTML. Great for personalized or real-time pages; each hit pays the server round trip.
+[getServerSideProps](https://nextjs.org/docs/pages/building-your-application/data-fetching/get-server-side-props) runs when Next.js handles the request. A CDN can reuse a cached public response without asking Next.js to render the page again.
 
 ### SSG (Pages Router)
 
@@ -161,7 +162,7 @@ export async function getStaticProps({ params }) {
 }
 ```
 
-Starts as static like SSG, but `revalidate` lets the framework regenerate in the background. Users get static speed while pages refresh on a schedule.
+With [time-based ISR](https://nextjs.org/docs/pages/guides/incremental-static-regeneration), the next request after the interval can get the previous page while regeneration runs. The new page becomes available after a successful rebuild.
 
 ### CSR (client-only fetch)
 
@@ -192,7 +193,7 @@ Server ships minimal HTML/JS; the browser fetches data after hydration and rende
 | Aspect | SSR | SSG | ISR | CSR |
 | --- | --- | --- | --- | --- |
 | Performance | Depends on server latency/load; per-request render | Fastest TTFB from static files/CDN | Static speed; occasional regen overhead | Slower first paint (JS + data) |
-| Freshness | Fresh on every request | Fixed until rebuild | Fresh within `revalidate` window | Can be fresh, but gated behind client fetch |
+| Freshness | Depends on data and response caches | Fixed until rebuild | Previous version until regeneration succeeds | Depends on client and API caches |
 | SEO/shareability | Sends full HTML for bots | Sends full HTML for bots | Sends full HTML for bots | Relies on hydration; weaker for content pages |
 | Cost/ops | Scales with traffic/compute | Cheap to host/cache | Cheap to host/cache; some regen cost | Lower render cost; still needs API/caching |
 | Resilience | Needs solid error/loading states | Graceful via cached HTML | Graceful via cached HTML | Needs solid error/loading states |
@@ -210,6 +211,11 @@ The most common trap is overusing SSR. If a page can live as static or regenerat
 
 ## Conclusion
 
-Rendering strategy is about choosing *when* to turn data into HTML and *where* to spend compute. SSR buys freshness per request; SSG gives speed and simplicity at build time; ISR threads the needle with scheduled freshness; CSR leans on the client for flexibility.
+Rendering strategy tells you *when* to turn data into HTML and *where* to spend compute. To work out how old the data can be, follow the request through the caches too.
 
 There is no silver bullet. Start from the page’s freshness needs, audience, and interactivity, then pick the mode that minimizes latency and operational overhead while keeping users and bots happy. Hybrid approaches are welcome: many real apps mix server-rendered shells with client-side interactivity and selectively use ISR/SSG for content that can be cached. The best choice is the one that matches your product’s constraints and keeps the experience fast, reliable, and maintainable.
+
+## References
+
+- Vercel. [getServerSideProps](https://nextjs.org/docs/pages/building-your-application/data-fetching/get-server-side-props). Next.js Pages Router documentation, updated March 3, 2026.
+- Vercel. [How to implement Incremental Static Regeneration (ISR)](https://nextjs.org/docs/pages/guides/incremental-static-regeneration). Next.js Pages Router documentation, updated May 21, 2025.
