@@ -240,7 +240,7 @@ shutdown   lifespan code after `yield` runs (close pools, flush, ...)
 
 The server holds a single reference to that one object and calls it for every request until the process stops. There is no per-request re-import and no rebuilding of the object between requests: the same `app` in memory serves request after request.
 
-This is also where reload connects back. Because a reload is a full process restart (covered in [How auto-reload works](#how-auto-reload-works)), the `app` object is not patched in place. The old process is discarded, the module is imported again from scratch, and a brand-new `app` is constructed with its routes re-registered and its startup re-run. That single fact explains why in-memory state resets on every save, which the next sections make concrete.
+This is also where reload connects back. Because a reload is a full process restart (covered in [How auto-reload works](#how-auto-reload-works)), the `app` object is not patched in place. The old process is discarded, the module is imported again from scratch, and a brand-new `app` is constructed with its routes re-registered and its startup re-run. That single fact explains why in-memory state resets on each reload, which the next sections make concrete.
 
 ## Layer 3: What Uvicorn is
 
@@ -351,7 +351,7 @@ How does the supervisor notice that a file changed? It can poll (repeatedly chec
 
 That is what [watchfiles](https://watchfiles.helpmanual.io/) does. When it is available, Uvicorn can use it to watch the filesystem efficiently, relying on native change-notification mechanisms provided by the operating system rather than constantly scanning files by hand. In the dev server's startup logs you can often see this in action, with a line indicating the reloader was started using WatchFiles.
 
-One caveat, because I have been bitten by assuming otherwise: `watchfiles` is not guaranteed to be present in every installation. Whether it is available depends on which dependencies you installed and how your environment is set up. In practice, installing Uvicorn with its standard extras (which `fastapi[standard]` does for you) brings `watchfiles` along, but an optional dependency is configuration-dependent, not universal. If you need to confirm the exact behavior for your version, check the Uvicorn and FastAPI CLI documentation.
+One caveat, because I have been bitten by assuming otherwise: `watchfiles` is not guaranteed to be present in every installation. Whether it is available depends on which dependencies you installed and how your environment is set up. In practice, installing Uvicorn with its standard extras (which `fastapi[standard]` does for you) brings `watchfiles` along, but an optional dependency is configuration-dependent, not universal. [Without it, Uvicorn checks the modification times of Python files](https://uvicorn.dev/settings/#reloading-without-watchfiles) in the monitored directories. Saving a template or a configuration file won't trigger that fallback.
 
 ## What is lost during a reload
 
@@ -545,7 +545,7 @@ I am deliberately not turning this into a deployment tutorial, because doing it 
 
 If development uses Uvicorn, the natural question is what replaces it in production. The short answer is nothing: you still use an ASGI server, and Uvicorn is perfectly capable of running in production. What changes is not the server itself but how you run it and what you put around it.
 
-The most direct option is Uvicorn without reload, usually with more than one worker (`uvicorn main:app --workers 4`), or through `fastapi run`, which starts Uvicorn in a production-oriented mode. This is what the current FastAPI documentation points to. For a long time the common pattern was Gunicorn managing Uvicorn workers (`gunicorn -k uvicorn.workers.UvicornWorker`), but that guidance has shifted: recent FastAPI docs favor running Uvicorn directly with `--workers` or letting your orchestrator handle replication, and the old worker class has been dropped in newer Uvicorn versions. Because ASGI is just a contract, you are also free to run a different ASGI server entirely, such as Hypercorn or Granian, against the same `app`.
+The most direct option is Uvicorn without reload, usually with more than one worker (`uvicorn main:app --workers 4`), or through `fastapi run`, which starts Uvicorn in a production-oriented mode. This is what the current FastAPI documentation points to. For a long time the common pattern was Gunicorn managing Uvicorn workers (`gunicorn -k uvicorn.workers.UvicornWorker`), but that guidance has shifted: recent FastAPI docs favor running Uvicorn directly with `--workers` or letting your orchestrator handle replication, and [Uvicorn's deployment guide](https://uvicorn.dev/deployment/) recommends the separate `uvicorn-worker` package for Gunicorn. Because ASGI is just a contract, you are also free to run a different ASGI server entirely, such as Hypercorn or Granian, against the same `app`.
 
 The server, though, is only one piece. A production deployment normally wraps it in a reverse proxy (nginx, Traefik), containers, and an orchestrator such as Kubernetes or a supervisor such as systemd that handles replicas and restarts, plus TLS, health checks, structured logs, and metrics. The `--reload` flag goes away; replication and supervision take its place.
 
@@ -577,7 +577,7 @@ Pydantic
 
 ## Conclusion
 
-`uv run fastapi dev` is one line, but it orchestrates a layered stack: `uv` prepares a reproducible environment and launches a command inside it; the FastAPI CLI discovers your app and turns on development mode; Uvicorn opens a port and runs your app as an ASGI server; and, when available, `watchfiles` watches your source so a supervisor can restart the server on every save. That restart is a full process restart, which is exactly why in-memory state resets and why lifespan startup runs again each time.
+`uv run fastapi dev` is one command. `uv` prepares the environment, the FastAPI CLI finds your app, and Uvicorn runs it as an ASGI application. When the supervisor detects a change to a watched file, it replaces the server process. That’s why your in-memory counter resets and your startup code runs again.
 
 Understanding the layers pays off in practical decisions. You know why `async def` is not a free upgrade, why heavy startup work makes the dev loop feel slow, why you should never keep important data only in process memory, and above all why the development server is not a production server. Use `fastapi dev` while you build, and make a deliberate, separate set of choices when it is time to deploy.
 
@@ -589,7 +589,7 @@ Understanding the layers pays off in practical decisions. You know why `async de
 - [FastAPI: Deployment](https://fastapi.tiangolo.com/deployment/) — production concepts and running a server manually.
 - [uv: Running commands in projects](https://docs.astral.sh/uv/concepts/projects/run/) — how `uv run` prepares and uses the project environment.
 - [uv: Working on projects](https://docs.astral.sh/uv/guides/projects/) — project structure, `pyproject.toml`, and the lockfile.
-- [Uvicorn documentation](https://www.uvicorn.org/) — settings, deployment, and the ASGI server itself.
+- Uvicorn. [Settings](https://uvicorn.dev/settings/) and [Deployment](https://uvicorn.dev/deployment/). Project documentation.
 - [ASGI specification](https://asgi.readthedocs.io/) — the server/application interface.
 - [Starlette](https://www.starlette.io/) — the web toolkit FastAPI builds on.
 - [FastAPI source: `applications.py`](https://github.com/fastapi/fastapi/blob/master/fastapi/applications.py) — the `FastAPI` class and the attributes it builds on `app`.
