@@ -97,7 +97,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>What do agent benchmarks measure?</h2>
+  <h2>Which parts of engineering do benchmarks cover?</h2>
   <StaticBarChart
     id="benchmark-coverage"
     title="Share of the 178 benchmarks surveyed"
@@ -112,7 +112,7 @@ import { benchmarkData } from "./benchmarks";
   />
   <p class="takeaway">Few benchmarks measure requirements or design.</p>
   <aside class="notes">
-    <p>Implementation gets measured most often. Requirements and design get little coverage.</p>
+    <p>These bars show three stages of development. They tell us what researchers chose to test. How well an agent performed is a separate question.</p>
     <p>Of 178 benchmarks, about 61% cover implementation, 5% requirements and 3% design [R01].</p>
     <p>Refs: R01.</p>
   </aside>
@@ -122,13 +122,13 @@ import { benchmarkData } from "./benchmarks";
   <h2>When the benchmark gets it wrong</h2>
   <p class="label">OpenAI’s audit of SWE-bench Verified</p>
   <p class="stat">82 of 138</p>
-  <p>problems the model “failed” had a faulty description or test (59.4%).</p>
+  <p>audited problems had a flaw in the description or tests (59.4%).</p>
   <div class="ratio" aria-hidden="true"></div>
   <p class="legend"><span class="defect-key">Faulty description or test</span> · <span class="clear-key">No material defect</span></p>
-  <p class="source">Source: <TalkReferencesLink sourceId="r14">OpenAI (2026), Why we no longer evaluate SWE-bench Verified</TalkReferencesLink></p>
+  <p class="source">Source: <TalkReferencesLink sourceId="r14">OpenAI (2026), Why SWE-bench Verified no longer measures frontier coding capabilities</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Even a widely used benchmark had weaknesses in how it judged correctness.</p>
-    <p>OpenAI audited 138 of SWE-bench Verified’s 500 problems. It found material issues in the description or tests in 59.4% of those 138 [R14].</p>
+    <p>Which 138? OpenAI picked problems that o3 couldn’t solve consistently across 64 runs.</p>
+    <p>The reviewers found material issues in 82 of those 138. We can’t extrapolate that rate to all 500 problems in SWE-bench Verified [R14].</p>
     <p>Refs: R14.</p>
   </aside>
 </section>

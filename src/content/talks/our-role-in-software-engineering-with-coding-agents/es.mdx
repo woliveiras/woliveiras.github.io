@@ -97,7 +97,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>¿Qué miden las pruebas de agentes?</h2>
+  <h2>¿Qué partes de la ingeniería evalúan los benchmarks?</h2>
   <StaticBarChart
     id="benchmark-coverage"
     title="Porcentaje de las 178 pruebas estudiadas"
@@ -112,7 +112,7 @@ import { benchmarkData } from "./benchmarks";
   />
   <p class="takeaway">Pocas pruebas evalúan los requisitos o el diseño.</p>
   <aside class="notes">
-    <p>La implementación es lo que más se mide. Los requisitos y el diseño apenas se evalúan.</p>
+    <p>Las barras muestran tres etapas del desarrollo. Nos dicen qué decidieron evaluar los investigadores. ¿Cómo le fue al agente? Esa es otra pregunta.</p>
     <p>De 178 pruebas, cerca del 61 % evalúa la implementación, el 5 % los requisitos y el 3 % el diseño [R01].</p>
     <p>Refs: R01.</p>
   </aside>
@@ -122,13 +122,13 @@ import { benchmarkData } from "./benchmarks";
   <h2>Cuando falla la prueba</h2>
   <p class="label">Auditoría de OpenAI sobre SWE-bench Verified</p>
   <p class="stat">82 de 138</p>
-  <p>problemas que el modelo «falló» tenían un defecto en el enunciado o en la prueba (59,4 %).</p>
+  <p>problemas auditados tenían fallos en el enunciado o en las pruebas (59,4 %).</p>
   <div class="ratio" aria-hidden="true"></div>
   <p class="legend"><span class="defect-key">Enunciado o prueba con defectos</span> · <span class="clear-key">Sin defectos relevantes</span></p>
-  <p class="source">Fuente: <TalkReferencesLink sourceId="r14">OpenAI (2026), Why we no longer evaluate SWE-bench Verified</TalkReferencesLink></p>
+  <p class="source">Fuente: <TalkReferencesLink sourceId="r14">OpenAI (2026), Why SWE-bench Verified no longer measures frontier coding capabilities</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Hasta una prueba comparativa conocida tenía fallos en sus criterios de corrección.</p>
-    <p>OpenAI auditó 138 de los 500 problemas de SWE-bench Verified. Encontró defectos relevantes en el enunciado o las pruebas en el 59,4 % de esos 138 [R14].</p>
+    <p>¿Por qué esos 138? OpenAI seleccionó los problemas que o3 no resolvía de forma sistemática en 64 ejecuciones.</p>
+    <p>Los revisores encontraron defectos importantes en 82 de esos 138 casos. No podemos extrapolar esa proporción a los 500 problemas de SWE-bench Verified [R14].</p>
     <p>Refs: R14.</p>
   </aside>
 </section>

@@ -98,7 +98,7 @@ import { benchmarkData } from "./benchmarks";
 </section>
 
 <section>
-  <h2>Onde os agentes são medidos</h2>
+  <h2>Que partes da engenharia os benchmarks avaliam?</h2>
   <StaticBarChart
     id="benchmark-coverage"
     title="Parcela dos 178 benchmarks estudados"
@@ -111,9 +111,9 @@ import { benchmarkData } from "./benchmarks";
     sourceHref="https://arxiv.org/abs/2505.05283v3"
     sourceLabel="Fonte:"
   />
-  <p class="takeaway">Requisitos e design quase não têm placar.</p>
+  <p class="takeaway">Poucos benchmarks avaliam requisitos ou design.</p>
   <aside class="notes">
-    <p>Mensagem: a parte mais medida é a implementação; requisitos e design têm pouco placar.</p>
+    <p>As barras mostram três etapas do desenvolvimento. Elas dizem o que os pesquisadores decidiram avaliar. Como o agente se saiu é outra pergunta.</p>
     <p>Evidência: em 178 benchmarks, cerca de 61% tratam de implementação, 5% de requisitos e 3% de design [R01].</p>
     <p>Refs: R01.</p>
   </aside>
@@ -123,13 +123,13 @@ import { benchmarkData } from "./benchmarks";
   <h2>Até o placar falha</h2>
   <p class="label">Auditoria da OpenAI no SWE-bench Verified</p>
   <p class="stat">82 de 138</p>
-  <p>problemas que o modelo “errava” tinham enunciado ou teste com defeito (59,4%).</p>
+  <p>problemas auditados tinham falhas no enunciado ou nos testes (59,4%).</p>
   <div class="ratio" aria-hidden="true"></div>
   <p class="legend"><span class="defect-key">Enunciado ou teste com defeito</span> · <span class="clear-key">Sem defeito material</span></p>
-  <p class="source">Fonte: <TalkReferencesLink sourceId="r14">OpenAI (2026), Why we no longer evaluate SWE-bench Verified</TalkReferencesLink></p>
+  <p class="source">Fonte: <TalkReferencesLink sourceId="r14">OpenAI (2026), Why SWE-bench Verified no longer measures frontier coding capabilities</TalkReferencesLink></p>
   <aside class="notes">
-    <p>Mensagem: até um benchmark conhecido tinha critério de correção fraco.</p>
-    <p>Evidência: a OpenAI auditou 138 dos 500 problemas do SWE-bench Verified e encontrou problemas materiais na descrição ou nos testes em 59,4% desses 138 [R14].</p>
+    <p>Por que esses 138? A OpenAI selecionou os problemas que o o3 não conseguiu resolver de forma consistente em 64 execuções.</p>
+    <p>A revisão encontrou falhas relevantes em 82 desses 138 casos. Não dá para extrapolar essa taxa para os 500 problemas do SWE-bench Verified [R14].</p>
     <p>Refs: R14.</p>
   </aside>
 </section>
