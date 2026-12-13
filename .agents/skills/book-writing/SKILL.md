@@ -9,6 +9,10 @@ Start with what readers will be able to explain, do, or decide by the end of the
 
 Use the requested language or the language of the manuscript. Work from the brief, the technical material, and any editorial decisions already made. Distinguish established facts and decisions from editorial assumptions. When context is missing, proceed with assumptions you can state and revise. Identify the specific gap when it prevents a reliable decision.
 
+For site posts, chapters and talks, use [blog-wiki](../blog-wiki/SKILL.md)
+before drafting or revising and after an authorized content commit. If the
+private checkout is unavailable, continue with the supplied material.
+
 ## Choose the workflow for the deliverable
 
 - To plan the book, define the reader promise, the chapter progression, and the ways readers can look things up. Deliver an annotated table of contents that shows what each chapter teaches and where readers will use it. [Planning](references/planning.md)

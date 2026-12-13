@@ -24,6 +24,13 @@ details and examples.
 - Never invent personal experience, opinions, project outcomes, measurements,
   or emotional reactions to make text sound more personal.
 
+## Wiki maintenance
+
+For posts, books and talks use [blog-wiki](.agents/skills/blog-wiki/SKILL.md)
+to check earlier claims before editing. After an authorized content commit
+on main, run the skill's sync workflow. Keep unpublished work out of Git
+unless the author requests a commit. Never push as part of synchronization.
+
 ## Confidence and verification rules
 
 - Do not present uncertain assumptions as facts. Say when something is inferred, unverified, or needs confirmation.

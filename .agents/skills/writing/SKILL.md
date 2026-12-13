@@ -9,6 +9,10 @@ Write every text in this repository in the established house voice unless the
 user explicitly asks for another voice. Do not substitute a generic technical,
 corporate, academic, or assistant voice.
 
+For site posts, chapters and talks, use [blog-wiki](../blog-wiki/SKILL.md)
+before drafting or revising and after an authorized content commit. If the
+private checkout is unavailable, continue with the supplied material.
+
 ## Required references
 
 For every writing task, read [voice profile](./references/voice-profile.md).
