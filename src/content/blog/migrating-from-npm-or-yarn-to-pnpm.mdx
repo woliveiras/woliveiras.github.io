@@ -13,7 +13,7 @@ In this article, I would like to focus on why and how we can move from NPM or Ya
 
 ## Why Migrate to PNPM
 
-The first question I’d ask about an installation benchmark is what was already on disk. Here’s the [pnpm benchmark](https://pnpm.io/benchmarks) snapshot used in this article. The times are in seconds. The project updates its results, so you may see different numbers on the benchmark page.
+The first question I’d ask about an installation benchmark is what was already on disk. Here’s the [pnpm benchmark](https://github.com/pnpm/pnpm.io/blob/46a234d973cc4e309fdabe1a667b1f433a9218c8/src/pages/benchmarks.md#lots-of-files) snapshot used in this article. The times are in seconds. The project updates its results, so you may see different numbers on the benchmark page.
 
 | Action  | Cache | Lockfile | node_modules | npm (s) | pnpm (s) | Yarn Classic (s) | Yarn PnP (s) |
 |---------|-------|----------|--------------|---------|----------|------------------|--------------|
@@ -152,11 +152,9 @@ PNPM is evolving from a "package manager" to a "project orchestrator." By taking
 
 ## Conclusion
 
-PNPM represents a significant advancement in Node.js dependency management, not just for its incremental improvements, but for a fundamentally more efficient and robust approach. Its architecture, based on a content-addressable store and the intelligent use of hard and symbolic links, solves the most persistent problems of the ecosystem, including excessive disk consumption and dependency insecurity.
+If your CI job restores the package cache and starts from a lockfile, the 8.9 seconds from the clean install tell you very little about that job. In the row that matches your setup, pnpm took 2.4 seconds and npm took 8.
 
-The report demonstrates PNPM's superiority across three essential pillars: speed (blazing fast installs), efficiency (minimal disk usage), and reliability (strict dependency rules). Its benefits are validated by benchmark data and by its growing adoption by leading projects and companies in the industry.
-
-Although PNPM is not (yet) the default tool, its innovative architecture and proven benefits position it as the most logical and modern choice for most new projects and for teams seeking to optimize their development workflow. For any developer concerned with performance at scale, resource efficiency, and the integrity of their codebase, PNPM deserves serious consideration as the package manager for the future.
+Before migrating, run both installers on your project with the same cache policy. Check how long installation takes, how much disk space you use across projects and whether your tests still pass. The installation benchmark answers only the first part of that question, and only for the dependencies in its fixture.
 
 ## Next Steps
 
@@ -173,7 +171,7 @@ Want to understand the context better?
 ## References
 
 - [PNPM vs NPM](https://pnpm.io/pnpm-vs-npm)
-- pnpm. [Benchmarks of JavaScript Package Managers](https://pnpm.io/benchmarks). Living benchmark results.
+- pnpm. [Benchmarks of JavaScript Package Managers](https://github.com/pnpm/pnpm.io/blob/46a234d973cc4e309fdabe1a667b1f433a9218c8/src/pages/benchmarks.md#lots-of-files). Lots of Files fixture, project snapshot at commit `46a234d`, September 16, 2025.
 - pnpm. [Motivation](https://pnpm.io/motivation). Project documentation.
 - pnpm. [Installation](https://pnpm.io/installation). Project documentation.
 - [PNPM CLI](https://pnpm.io/pnpm-cli)
