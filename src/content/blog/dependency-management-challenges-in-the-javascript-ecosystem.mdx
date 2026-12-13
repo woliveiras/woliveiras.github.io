@@ -2,6 +2,7 @@
 title: "Dependency Management Challenges in the JavaScript Ecosystem"
 description: "Exploring the complexities of dependency management in JavaScript, including version conflicts, security vulnerabilities, and best practices for maintaining healthy projects."
 pubDate: "Wed Sep 17 13:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["engineering", "javascript", "npm", "yarn", "pnpm", "dependency-management"]
 ---
@@ -280,13 +281,13 @@ my-project/
 
 PNPM takes an architectural approach that is, in many ways, the **best of both worlds**: the *disk efficiency* and *speed* of PnP, with the **compatibility** of the `node_modules` folder. Its core innovation lies in its use of content-addressable global storage and intelligent file system handling through *hard links* and *symlinks*.
 
-This approach directly solves the duplication problem. If a developer works on 100 projects that use the same dependency, PNPM stores a single copy and shares it among all of them, eliminating 99 redundant copies. This results in disk space savings of up to 80% in projects with many dependencies according to its researches, making it an ideal solution for developers managing multiple repositories or [monorepos](/posts/introduction-to-monorepos-managing-large-scale-codebases-efficiently/).
+Suppose you have 100 projects using the same dependency. With [pnpm’s content-addressable store](https://pnpm.io/motivation), all 100 can share the same package files. How much disk space will you save? That depends on how much of the dependency tree those projects actually share, whether they’re separate repositories or [monorepos](/posts/introduction-to-monorepos-managing-large-scale-codebases-efficiently/).
 
 PNPM's granularity is another critical aspect. When a new version of a dependency is installed, and that version has only a minor change to one of its 100 files, PNPM is intelligent enough to add only **that new file** to its store. It doesn't clone the entire dependency just for a single change, which contributes to faster installations and even more efficient disk usage in update operations.
 
 The way PNPM connects packages from the content-addressable store to each project's `node_modules` directory is the essence of its innovation. This connection is achieved through a combination of hard links and symbolic links (symlinks).
 
-Hard links are used to reference the physical package files from the global store. A hard link is a direct reference to the location of data on the file system. PNPM uses these links so that even though the package files appear to be in the project's `node_modules` folder, they are actually being referenced from a single, centralized copy. This approach consumes "no additional disk space" for each project, as there is no data duplication. Although it is the same physical copy, Node.js treats hard links as separate files, which is fundamental for compatibility with the ecosystem.
+With hard links, two paths can point to the same file on disk. That’s why adding up the apparent sizes of all your `node_modules` directories can count the same bytes many times. Directory entries and project-specific files still take space.
 
 Meanwhile, symbolic links (symlinks) are used to build the `node_modules` directory structure. They point a project's direct dependencies to their location in the content-addressable store, ensuring that only explicitly declared dependencies are accessible in the `node_modules` root directory. Indirect dependencies are nested in their respective locations, resulting in a `node_modules` structure that is non-flat and stricter, unlike with NPM or Yarn Classic.
 
@@ -327,15 +328,13 @@ Independent benchmarks and those published by projects themselves consistently d
 
 The true performance disparity, however, becomes evident in subsequent installations (which are the most common scenario in a developer's day-to-day work).
 
-When a developer clones a repository and installs dependencies for the first time, both Yarn and PNPM significantly outperform NPM. Yarn's offline cache avoids re-downloading previously viewed packages, while PNPM goes a step further. If the required packages already exist in its global storage (downloaded by another project), PNPM can skip the download phase **entirely** and proceed directly to linking, which is a nearly instantaneous operation. On large projects, **PNPM can be up to two to three times faster** than its competitors in these scenarios.
+Compare two runs on the same project. Start with an empty store, then repeat with the packages already available. On the second run, pnpm can reuse files without fetching them again. If your CI runner starts from scratch every time, the first number is the one you care about. I break down the [benchmark conditions in the migration guide](/posts/migrating-from-npm-or-yarn-to-pnpm/).
 
 ## The Disk Space Efficiency
 
 Disk space optimization is another area where architectural differences become clear. The `node_modules` directory is notoriously large, and in environments where multiple projects coexist, duplicating dependencies can consume gigabytes of space unnecessarily.
 
-**NPM and Yarn Classic**: Both of these managers create a full copy of each dependency inside every project's `node_modules` folder. If ten projects use the same version of React, there will be ten copies of React on the disk, resulting in a massive waste of space.
-
-**PNPM**: pnpm's content-addressable global store architecture completely eliminates this redundancy. Each version of each package is physically stored only once on the disk. All projects that use that package simply get hard links to these files, consuming no additional space. Benchmarks show that the total size of files installed by PNPM is consistently smaller than that of NPM and Yarn. In a scenario with many projects, the savings can reach several gigabytes.
+To see the difference, measure free space on the same filesystem before and after installing dependencies in a second project. Keep the lockfiles, cache state and build steps comparable across package managers. A timing table alone won’t tell you how many bytes you saved.
 
 ## Security of the packages
 
@@ -563,7 +562,7 @@ Continue exploring dependency management and monorepos:
 
 - [How NPM 3 Works](https://npm.github.io/how-npm-works-docs/npm3/how-npm3-works.html)
 - [PNPM vs NPM](https://pnpm.io/pnpm-vs-npm)
-- [PNPM Motivation](https://pnpm.io/pt/motivation)
+- pnpm. [Motivation](https://pnpm.io/motivation). Project documentation.
 - [PNPM benchmarks](https://pnpm.io/benchmarks)
 - [PNPM vs NPM and Yarn (Refine Blog)](https://refine.dev/blog/pnpm-vs-npm-and-yarn/)
 - [Yarn vs NPM vs PNPM: Which is Best? (Medium)](https://medium.com/devmap/yarn-vs-npm-vs-pnpm-which-is-best-for-your-project-1e4073efa3e5)
