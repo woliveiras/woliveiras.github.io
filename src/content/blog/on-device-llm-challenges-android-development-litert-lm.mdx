@@ -2,13 +2,14 @@
 title: "On-Device LLM Challenges in Android Development with LiteRT-LM"
 description: "What I've learned by integrating Gemma4 and Qwen3 models into a Kotlin wordle-like game with Jetpack Compose."
 pubDate: "2026-04-27"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "edge-ai", "android", "machine-learning"]
 ---
 
 ## Introduction
 
-I've written about [running LLMs on Raspberry Pi](/posts/building-local-llm-server-with-raspberry-pi-ollama-tailscale/), about [running LLMs on single board computers](/posts/running-llms-on-single-board-computers/), and about using local models for all sorts of agent workflows. But there was one device I hadn't tried yet: the one that most people carry in their pocket every day.
+I've written about [running LLMs on Raspberry Pi](/posts/building-local-llm-server-with-raspberry-pi-ollama-tailscale/), about [running LLMs on single-board computers](/posts/running-llms-on-single-board-computers-raspberry-pi-orange-pi-and-radxa/), and about using local models for all sorts of agent workflows. But there was one device I hadn't tried yet. The one most people carry in their pocket every day.
 
 I decided to build [Palabrita](https://github.com/woliveiras/palabrita/releases), a wordle-style word guessing game for Android, powered entirely by on-device LLM inference. No server, no API keys, no internet required. The idea was simple: the LLM generates words, categories, difficulty levels, and hints, all running locally on the user's phone using Google's [LiteRT-LM SDK](https://ai.google.dev/edge/litert/inference/lm).
 
@@ -75,7 +76,7 @@ Gemma 3 1B was supposed to be the compact model for devices with less RAM. But w
 | Gemma 3 1B | 1.0 GB | 4 GB |
 | Qwen3 0.6B | 614 MB | 2 GB |
 
-Qwen3 was half the size, required half the RAM, and produced output of comparable quality for the specific task of generating words and hints. Gemma 3 was removed the same day it was added.
+The Qwen3 file was about 61% the size of the Gemma file, using decimal units. The RAM requirement dropped by half. For generating words and hints, I got comparable results, so I removed Gemma 3 the same day I added it.
 
 ### The JSON parsing nightmare
 
@@ -243,13 +244,13 @@ If you have worked with cloud LLM APIs, on-device inference will surprise you. H
 
 **RAM is a shared resource.** A 2.6 GB model on a phone with 6 GB of RAM is risky. Android will kill your process if memory pressure gets too high. The device tier check (how much RAM is available) is not optional; it is fundamental to deciding which model to load.
 
-**Long sessions degrade.** After several turns of conversation, the KV cache fills up and output quality drops. Session rotation (creating a fresh session every 3-5 turns) was necessary to maintain quality.
+**Long sessions degraded.** After several turns, the quality of the hints dropped. Starting a fresh session every three to five turns helped.
 
-**Small models default to English.** Even when explicitly instructed to output in Portuguese or Spanish, models under 1 billion parameters will drift back to English. You need to repeat the language constraint in the system prompt, the user prompt, and sometimes in both.
+**Language drift.** Even with explicit instructions, the small models I tried sometimes switched back to English. For Portuguese and Spanish I had to repeat the language constraint in the prompts.
 
 **UTF-8 output can be malformed.** LiteRT-LM occasionally produced sequences that turned into U+FFFD replacement characters. Without sanitization before JSON parsing, valid responses were rejected.
 
-**GPU availability is not guaranteed.** GPU inference gives a 2-5x speedup, but not all devices support it. The solution was to try GPU first, fall back to CPU:
+**GPU availability is not guaranteed.** In Palabrita, I try the GPU first. If initialization fails, the game can still try the CPU.
 
 ```kotlin
 private fun initializeWithFallback(modelPath: String): Engine {
@@ -307,7 +308,7 @@ The same pattern appeared in model selection. I started with 6 models in the reg
 
 ## Conclusion
 
-On-device LLMs on Android are ready for production, but not in the way most people imagine. They are not a replacement for cloud APIs. They are not going to run your RAG pipeline on a phone. What they can do is add a layer of intelligence to apps that need to work offline, respect user privacy, and function without API keys or subscriptions.
+For Palabrita, the useful question was what would happen on a phone that couldn’t run the model. Would the player still get a word and a hint? The fallback had to work before I could count on shipping the feature.
 
 The key insight from building Palabrita is that **on-device LLMs are best used for enhancement, not dependency**. The game works without the LLM. The LLM makes it better. That inversion of the typical "AI-first" architecture is, I believe, the right mental model for mobile development with small language models in 2026.
 
