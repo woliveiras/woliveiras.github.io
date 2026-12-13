@@ -174,10 +174,22 @@ def test_redacted_capture_removes_forbidden_patterns() -> None:
     serialized = repr(projected)
 
     assert projected["capture_mode"] == "redacted"
-    assert "redacted_preview" in projected
+    assert projected["redacted_preview"] == "[REDACTED]"
     for value in FORBIDDEN:
         assert value not in serialized
     assert "ORDER-" not in serialized
+
+    token = "95ca650f-c67f-4e16-bc5a-d2f62e046c93"
+    linked = project_content_for_telemetry(
+        value="person@example.invalid",
+        policy=CapturePolicy("secure_reference", "capture-policy-1"),
+        reference=token,
+    )
+    assert linked == {
+        "capture_mode": "secure_reference",
+        "capture_policy_version": "capture-policy-1",
+        "content_reference": token,
+    }
 
 ```
 

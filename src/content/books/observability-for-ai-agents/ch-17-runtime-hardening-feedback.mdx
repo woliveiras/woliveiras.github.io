@@ -358,42 +358,38 @@ class CapturePolicy:
     mode: str
     policy_version: str
 
-    def permits_content(self) -> bool:
-        return self.mode in {"redacted", "secure_reference"}
-
 
 class ContentCaptureBlocked(RuntimeError):
     pass
-
-
-def redact_text(value: str) -> str:
-    redacted = value.replace("@", "[at]")
-    if "ORDER-" in redacted:
-        redacted = redacted.replace("ORDER-", "[ORDER_ID]")
-    return redacted
 
 
 def project_content_for_telemetry(
     *,
     value: str,
     policy: CapturePolicy,
+    reference: str | None = None,
 ) -> dict[str, str]:
-    if not policy.permits_content():
-        return {
-            "capture_mode": policy.mode,
-            "capture_policy_version": policy.policy_version,
-        }
+    from uuid import UUID
 
-    redacted = redact_text(value)
-    if "@" in redacted or "ORDER-" in redacted:
-        raise ContentCaptureBlocked("redaction did not remove forbidden content")
-
-    return {
+    fields = {
         "capture_mode": policy.mode,
         "capture_policy_version": policy.policy_version,
-        "redacted_preview": redacted[:160],
     }
+    if policy.mode == "metadata_only":
+        return fields
+    if policy.mode == "redacted":
+        return {**fields, "redacted_preview": "[REDACTED]"}
+    if policy.mode == "secure_reference" and reference:
+        try:
+            token = UUID(reference)
+        except ValueError:
+            raise ContentCaptureBlocked("invalid reference") from None
+        if token.version == 4:
+            return {**fields, "content_reference": str(token)}
+    raise ContentCaptureBlocked("unsupported mode or missing opaque reference")
 ```
+
+The demo masks the whole value. Replacing just the `@` in an address would still expose the name and domain. For `secure_reference`, pass a random UUID issued by your protected store after an authorized write. A format check can’t establish ownership. Check access again on retrieval. Without a store, keep the default below.
 
 Use this helper only at explicit capture points. For example, if you later decide to add a redacted preview to `compose_answer_node`, place it after the model call and before returning node metadata:
 
