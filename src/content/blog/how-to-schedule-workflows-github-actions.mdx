@@ -2,6 +2,7 @@
 title: "How to schedule workflows in GitHub Actions"
 description: "Scheduling workflows in GitHub Actions is easy with the `schedule` event and cron expressions. Learn how to set up scheduled jobs."
 pubDate: "Mar 28 2025"
+updatedDate: "2026-12-13"
 published: true
 tags:
   [
@@ -10,7 +11,7 @@ tags:
   ]
 ---
 
-Sometimes we need to schedule some task in our CI/CD pipelines. This job is not hard in GitHub Actions. We have an event named `schedule` to use in these cases and we can use the cron expressions to reach this goal with no difficult.
+To run a GitHub Actions workflow at a specific time, add a [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) with a cron expression. These examples use UTC.
 
 You can use my web app to easily create your cron expression: [woliveiras.com/cronor](https://woliveiras.com/cronor/).
 
@@ -19,7 +20,7 @@ Schedule example:
 ```yml ins={3}
 on:
   schedule:
-    - cron: "0 0 12 1 *" // At 12:00 AM, on day 12 of the month, only in January
+    - cron: "0 0 12 1 *" # January 12 at midnight UTC
 ```
 
 **OBS:** The **\*** is a special character in YAML so you have to quote this string.
@@ -31,15 +32,13 @@ Example:
 ```yml ins={3,4}
 on:
   schedule:
-    - cron: "0 0 12 1 *" // At 12:00 AM, on day 12 of the month, only in January
-    - cron: "0 12 12 1 *" // At 12:00 PM, on day 12 of the month, only in January
+    - cron: "0 0 12 1 *" # January 12 at midnight UTC
+    - cron: "0 12 12 1 *" # January 12 at noon UTC
 ```
 
-And we can access the schedule data in the jobs with this syntax `github.event.schedule`.
+How do you tell which schedule started the run? `github.event.schedule` contains the cron expression that matched. Compare it with the exact string from the trigger. Here the workflow runs twice on January 12, but only the noon run prints the message.
 
-Example:
-
-```yml ins={11}
+```yml ins={10}
 on:
   schedule:
     - cron: "0 0 12 1 *"
@@ -49,13 +48,13 @@ jobs:
   scheduled:
     runs-on: ubuntu-latest
     steps:
-      - name: Do not deploy on Fidays!
-        if: github.event.schedule != "0 0 * * 5"
-        run: echo "You should not deploy on Fridays"
+      - name: Report the noon run
+        if: github.event.schedule == '0 12 12 1 *'
+        run: echo 'This is the noon run'
 ```
 
-One important thing you can do with this schedule event is [enable the Dependabot checks to keep your dependencies updated](/posts/how-to-schedule-dependabot-to-keep-dependencies-updated/).
+If you’re scheduling dependency updates, [Dependabot has its own schedule](/posts/how-to-schedule-dependabot-to-keep-dependencies-updated/). Configure it in `.github/dependabot.yml`.
 
-## Reference
+## References
 
-- [Events that trigger workflows](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule)
+- GitHub. [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). GitHub Docs.
