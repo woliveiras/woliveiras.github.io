@@ -2,6 +2,7 @@
 title: "Building an AI Agent for PDF Question Answering with LangChain and Ollama"
 description: "Learn how to build an AI agent that can answer questions from PDF documents using LangChain and Ollama. Step-by-step guide with code examples."
 pubDate: "Thu Jul 3 18:00:00 2025 +0200"
+updatedDate: "2026-12-13"
 published: true
 tags: ["llm", "ai-engineering", "ai-agents", "langchain", "ollama"]
 ---
@@ -52,7 +53,7 @@ The agent's architecture can be visualized as follows:
 
 To run the code examples provided, you will need the following technical prerequisites:
 
-- [Python 3.9+](https://www.python.org/downloads/)
+- [Python 3.12](https://www.python.org/downloads/)
 - [Ollama is installed and running](https://ollama.com/docs/installation)
 
 By leveraging Ollama, you can build and test these powerful patterns privately and cost-effectively on your hardware.
@@ -66,9 +67,9 @@ If you don’t know how to run the code examples, we have a session for doing it
 ```python
 import os
 from langchain_community.document_loaders import PyPDFDirectoryLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_ollama import OllamaEmbeddings, OllamaLLM
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
@@ -232,10 +233,12 @@ source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
 On your terminal, run the following:
 
 ```sh
-pip install langchain langchain-community pypdf chromadb
+python -m pip install langchain-core langchain-community langchain-text-splitters langchain-ollama langchain-chroma pypdf chromadb
 ```
 
 ### Step 4: Run the Code
+
+Put your PDFs in `data/` before starting. This example adds chunks to the persistent collection on each run. Use a fresh `VECTOR_DB_PATH` when you repeat the exercise to avoid duplicates or answers drawn from old documents.
 
 Save the code in the .py file `agent.py`.
 
