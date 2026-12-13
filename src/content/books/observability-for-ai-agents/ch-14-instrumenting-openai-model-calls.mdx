@@ -338,7 +338,7 @@ def generate_with_retry(
             except Exception as exc:
                 retryable = _is_retryable_openai_error(exc)
                 span.add_event(
-                    "model.retry",
+                    "model.retry" if retryable and attempt < max_attempts else "model.failed",
                     {
                         "app.retry.attempt": attempt,
                         "app.retry.retryable": retryable,
@@ -347,7 +347,10 @@ def generate_with_retry(
                 )
 
                 if not retryable or attempt == max_attempts:
-                    span.set_status(Status(StatusCode.ERROR, "retry_exhausted"))
+                    reason = "retry_exhausted" if retryable else "non_retryable"
+                    span.set_attribute("app.retry.final_attempt", attempt)
+                    span.set_attribute("app.retry.stop_reason", reason)
+                    span.set_status(Status(StatusCode.ERROR, reason))
                     raise
 
                 time.sleep(min(2.0, 0.25 * (2 ** (attempt - 1))))
@@ -355,7 +358,7 @@ def generate_with_retry(
     raise RuntimeError("unreachable")
 ```
 
-The parent span records retry policy and final attempt. Each call to `generate_answer` records a separate OpenAI attempt with its own latency, token usage, response id, and error state.
+The parent span records the retry policy and the final attempt. If the first call fails, check `app.retry.stop_reason` before you assume the client used up its retries. Each call to `generate_answer` records a separate OpenAI attempt with its own latency, token usage, response id, and error state.
 
 Production retry code should usually add jitter and respect provider rate-limit headers. The important observability rule is the same: do not hide provider attempts inside one successful span.
 
