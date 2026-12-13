@@ -84,3 +84,30 @@ runs the tests before building and uploading the site.
 - Playwright must be installed (browsers + system deps) for Mermaid rendering and browser tests
 - Uses a Playwright container, `pnpm/action-setup`, and `actions/setup-node`
 - Requires pnpm (see `packageManager` in package.json)
+
+## Local Wiki sync
+
+When you change a post, chapter or talk, consult the sibling Wiki before
+writing. After committing on main, use the blog-wiki skill. It reads the
+committed snapshot, so you can keep working on other drafts. The daily
+Codex run also catches commits made outside an agent session.
+
+To install the local reminder on another clone, check `git config --get
+core.hooksPath` and `git rev-parse --git-path hooks/post-commit` first.
+If the default hook location is unused, run the following from the blog.
+
+```sh
+install -m 755 .githooks/post-commit "$(git rev-parse --git-path hooks/post-commit)"
+```
+
+If you already use a hook, integrate the script with it and keep your
+existing commands. The hook records the latest content commit locally.
+It never starts a model or contacts the Wiki. Run the following to see
+all changes since the last successful sync, including ones the hook missed.
+
+```sh
+python3 ../blog-wiki/tools/sync.py status
+```
+
+The Wiki README covers validation, recovery and local scheduling.
+The public site builds without the private checkout.
