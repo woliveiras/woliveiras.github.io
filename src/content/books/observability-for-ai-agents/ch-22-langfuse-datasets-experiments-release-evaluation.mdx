@@ -588,7 +588,7 @@ At this point the demo should have:
 - a `gate` command that emits JSON and fails closed on required-score regressions;
 - a rule for promoting reviewed failures into regression cases.
 
-Chapter 23 tests the telemetry, Langfuse attributes, scores, prompt versions, and dataset workflows so the operating loop does not break during refactors.
+Save the run URLs and prompt versions now. The graph test in Chapter 23 replaces the prompt lookup, so it can’t tell you which version your experiment actually used.
 
 ## References
 
@@ -600,4 +600,4 @@ Chapter 23 tests the telemetry, Langfuse attributes, scores, prompt versions, an
 
 ---
 
-**Next up**: [Ch 23 - Testing and Operating the Telemetry Pipeline](/books/observability-for-ai-agents/chapters/testing-telemetry-pipeline/) verifies span structure, privacy invariants, Langfuse attributes, prompt versions, scores, and experiments.
+**Next up**: [Ch 23 - Testing and Operating the Telemetry Pipeline](/books/observability-for-ai-agents/chapters/testing-telemetry-pipeline/) checks graph spans, privacy defaults, Langfuse attributes and score contracts.

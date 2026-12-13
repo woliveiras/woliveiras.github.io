@@ -80,6 +80,10 @@ def test_order_status_trace_keeps_parent_child_shape(
         *,
         label: str = "production",
     ) -> tuple[list[dict[str, str]], dict[str, Any]]:
+        assert context["order_state"] == "in_transit"
+        assert context["delayed"] == "True"
+        assert "Delayed orders" in context["policy_text"]
+        assert label == "staging"
         return (
             [{"role": "user", "content": context["query"]}],
             {
@@ -106,6 +110,7 @@ def test_order_status_trace_keeps_parent_child_shape(
             "query": "Where is my delayed EU order?",
             "conversation_id": "conv_test_001",
             "order_reference": "ORDER-123EU",
+            "prompt_label": "staging",
             "region": "eu",
         }
     )
@@ -118,6 +123,8 @@ def test_order_status_trace_keeps_parent_child_shape(
     tool = by_name["execute_tool fetch_order_status"]
 
     assert result["outcome"] == "answer"
+    assert result["prompt_label"] == "staging"
+    assert result["prompt_version"] == 1
     assert fetch_node.context.trace_id == root.context.trace_id
     assert fetch_node.parent.span_id == root.context.span_id
     assert tool.context.trace_id == root.context.trace_id
@@ -127,7 +134,7 @@ def test_order_status_trace_keeps_parent_child_shape(
     assert tool.attributes["app.tool.authorization"] == "allowed"
 ```
 
-The model call and prompt fetch are stubbed because this test is about trace shape, not OpenAI or Langfuse availability. A unit test that reaches the network is usually a flaky integration test in disguise.
+The fake prompt checks the order state, the delay and the policy before it returns a fixed version. Try removing `prompt_label` from the state schema. The test should catch the switch back to `production` even if the answer still looks right. Restore the field before you continue.
 
 ## Create the privacy invariant test
 
