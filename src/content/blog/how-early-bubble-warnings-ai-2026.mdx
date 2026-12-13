@@ -2,6 +2,7 @@
 title: "How Early Is Too Early to Warn About a Bubble? Looking at AI in 2026"
 description: "Historical warnings arrived months or years before market peaks. This article compares those lead times with the AI investment boom and asks which signals matter more than the word bubble."
 pubDate: "2026-09-10"
+updatedDate: "2026-12-13"
 published: true
 tags: ["ai-engineering", "llm", "machine-learning", "engineering-practices", "ai"]
 ---
@@ -30,14 +31,14 @@ For this comparison, a useful warning needs three parts:
 
 That last condition is important because a bubble does not burst on one universally accepted date. Was the global financial crisis already underway when US home prices peaked, when subprime funds failed, when Bear Stearns collapsed, or when Lehman Brothers filed for bankruptcy? Different choices produce different lead times. A chart that hides that decision looks more precise than the history really is.
 
-In the following sample, we use explicit endpoints and keep the limitations visible:
+Here are the warnings and the endpoints I used. The last column explains what each comparison leaves out.
 
-{/* | Episode | Public warning | Mechanism identified | Endpoint used | Approximate time | Limitation |
+| Episode | Public warning | Mechanism identified | Endpoint used | Approximate time | Limitation |
 |---|---|---|---|---:|---|
-| Wall Street, 1929 | Paul Warburg, March 8, 1929 | Speculation amplified by improper bank lending | Black Tuesday, October 29, 1929 | 0.64 years | One prominent warning, not the first or only warning |
-| Dot-com | Alan Greenspan, December 5, 1996 | Asset values lifted by "irrational exuberance" and exposed to a prolonged contraction | Nasdaq peak, March 10, 2000 | 3.26 years | He raised a policy question; he did not date a crash |
+| Wall Street, 1929 | Paul Warburg, March 1929 | Speculation amplified by improper bank lending | Black Tuesday, October 29, 1929 | About 8 months | The cited account gives the month of the warning |
+| Dot-com | Alan Greenspan, December 5, 1996 | Asset values lifted by "irrational exuberance" and exposed to a prolonged contraction | Nasdaq peak, March 10, 2000 | 3.26 years | He raised a policy question. He did not date a crash |
 | Global financial crisis | Raghuram Rajan, August 27, 2005 | Incentives, tail risk, procyclicality, and fragile market liquidity | Lehman failure, September 15, 2008 | 3.05 years | This was a systemic-risk warning, not a precise housing-bubble forecast |
-| Spanish property market | Banco de España, September 2003 | Housing overvaluation, rapid credit growth, and the risk of a sharper adjustment | Start of the correction in 2008 | About 5 years | The source itself describes an approximate five-year interval | */}
+| Spanish property market | Banco de España, September 2003 | Housing overvaluation, rapid credit growth, and the risk of a sharper adjustment | Start of the correction in 2008 | About 5 years | The source itself describes an approximate five-year interval |
 
 <StaticBarChart
   id="warning-lead-times"
@@ -46,7 +47,7 @@ In the following sample, we use explicit endpoints and keep the limitations visi
   min={0}
   max={5.25}
   data={[
-    { label: "Wall Street", value: 0.64, displayValue: "0.64 years", detail: "Warburg warning → Black Tuesday" },
+    { label: "Wall Street", value: 8 / 12, displayValue: "~8 months", detail: "Warburg warning → Black Tuesday" },
     { label: "Dot-com", value: 3.26, displayValue: "3.26 years", detail: "Greenspan speech → Nasdaq peak" },
     { label: "Financial crisis", value: 3.05, displayValue: "3.05 years", detail: "Rajan paper → Lehman failure" },
     { label: "Spanish property", value: 5, displayValue: "~5 years", detail: "Banco de España warning → 2008 correction" },
@@ -60,9 +61,9 @@ Let's examine each historical warning in turn.
 
 ### 1929: a warning close to the crash
 
-[Paul Warburg warned in March 1929](https://www.federalreservehistory.org/people/paul-m-warburg) that stock speculation and the lending practices supporting it could end badly. Black Tuesday arrived 235 days later, roughly eight months.
+[Paul Warburg warned in March 1929](https://www.federalreservehistory.org/people/paul-m-warburg) that stock speculation and the lending practices supporting it could end badly. Black Tuesday arrived roughly eight months later, on October 29.
 
-This is the kind of example we usually remember because the gap feels short. The mechanism is legible, the crash is famous, and hindsight makes the sequence look almost clean. Even here, however, Warburg was not a clock. The market did not fall because seven months had passed since his warning. Credit conditions, leverage, confidence, and selling pressure interacted until the market could no longer absorb them.
+This is the kind of example we usually remember because the gap feels short. The mechanism is legible, the crash is famous, and hindsight makes the sequence look almost clean. Even here, however, Warburg was not a clock. The date of the warning tells us very little about when the selling would start. Credit conditions, leverage, confidence, and selling pressure interacted until the market could no longer absorb them.
 
 ### Dot-com: a famous warning more than three years early
 
@@ -146,11 +147,11 @@ That last combination is the one I find most plausible and the one I want to exa
 
 ## What is genuinely different from dot-com
 
-The simplest version of the dot-com analogy is wrong. I can't believe that I'll tell that, but the largest companies in the current cycle are not merely adding "AI" to a name and selling a promise like many dot-com startups did. They have large businesses, operating income, distribution, and real customers.
+I can't believe I'm saying this, but the simplest version of the dot-com analogy misses something important. The largest companies in this cycle already have operating income, distribution and customers paying for their products.
 
 Nvidia [reported \$96.2 billion in revenue](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Second-Quarter-Fiscal-2027/default.aspx) for the quarter ending July 26, 2026, up 106% year over year. Data Center contributed \$89 billion, and GAAP gross margin was 75%. [AWS revenue reached \$42.2 billion](https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Second-Quarter-Results/default.aspx) in the second quarter of 2026, up 37%, while Amazon said its AWS AI business had exceeded a \$25 billion annual revenue run rate. [Google Cloud revenue reached \$24.8 billion](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000066/googexhibit991q22026.htm), up 82%, driven in part by enterprise AI infrastructure and solutions. Microsoft [reported 43% growth in Azure](https://www.microsoft.com/en-us/investor/events/fy-2026/earnings-fy-2026-q4) and other cloud services in its fiscal fourth quarter.
 
-Those are not proofs that every investment will earn an adequate return. They are proofs that current demand and monetisation are real (???).
+Those figures show customers paying for chips and cloud services. Only part of that revenue is attributed to AI. How much of the investment will pay for itself is still an open question.
 
 The composition of the leading companies is different too. Alphabet, Amazon, Meta, and Microsoft can finance AI with cash flows from advertising, e-commerce, subscriptions, enterprise software, and existing cloud services. The ECB has repeatedly noted that today's largest companies are more diversified and profitable than many of the firms associated with the peak of the dot-com bubble.
 
