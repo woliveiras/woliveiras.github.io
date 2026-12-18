@@ -1,0 +1,245 @@
+---
+type Props = { kind: "workflow"; title?: never; note?: never } | {
+	kind: "decision" | "outcomes" | "transaction" | "capacity";
+	title: string;
+	note: string;
+};
+const { kind, title, note } = Astro.props;
+const id = `scheduling-${kind}`;
+const labels = {
+	decision: "Decision ownership",
+	outcomes: "Qwen 3.5 9B · 24 answers per run",
+	transaction: "Booking sequence",
+	capacity: "SQLite · Slot 3",
+};
+const outcomes = {
+	pass: ["✓", "Complete"],
+	wrong: ["×", "Wrong decision"],
+	omitted: ["−", "Time left omitted"],
+};
+// Each cell summarizes three repetitions with the same outcome.
+// Rows are lead times. Columns are open and occupied slots.
+const runs = [
+	{
+		name: "Separate facts",
+		rows: [
+			["36 h", "pass", "pass"],
+			["47 h", "pass", "pass"],
+			["48 h", "pass", "wrong"],
+			["49 h", "pass", "wrong"],
+		],
+	},
+	{
+		name: "Facts, decision and reasons",
+		rows: [
+			["36 h", "pass", "pass"],
+			["47 h", "pass", "pass"],
+			["48 h", "omitted", "omitted"],
+			["49 h", "pass", "pass"],
+		],
+	},
+] as const;
+---
+
+{kind === "workflow" ? (
+	<div class="scheduling workflow not-prose">
+		<div class="diagram"><slot /></div>
+		<div class="compact">
+			<strong>Required lookup</strong>
+			<p>LangGraph checks the appointment, availability and clinic policy once. Both paths use the same facts.</p>
+			<div class="branch"><b>fixed</b>Python fills in a template with the facts.</div>
+			<div class="branch"><b>generate</b>The model gets the facts and the question and writes its own answer.</div>
+		</div>
+	</div>
+) : (
+<figure class="scheduling not-prose" data-view={kind} aria-labelledby={id}>
+	<figcaption>
+		<span class="kicker">{labels[kind]}</span>
+		<strong id={id}>{title}</strong>
+	</figcaption>
+	{kind === "outcomes" ? (
+		<div class="pair">
+			{runs.map(({name, rows}) => (
+				<table>
+					<caption>{name}</caption>
+					<thead>
+						<tr><th scope="col">Notice</th><th scope="col">Open</th><th scope="col">Taken</th></tr>
+					</thead>
+					<tbody>
+						{rows.map(([hours, ...cells]) => (
+							<tr>
+								<th scope="row">{hours}</th>
+								{cells.map((result) => (
+									<td class={result}>
+										<span aria-hidden="true">{outcomes[result][0]}</span>
+										{outcomes[result][1]}
+									</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			))}
+		</div>
+	) : kind === "capacity" ? (
+		<div class="pair">
+			{[false, true].map((full) => (
+				<div class="slot">
+					<div class="time">
+						<strong>Monday · 8 a.m.</strong>
+						<span>{full ? "Full" : "1 place left"}</span>
+					</div>
+					<div class="places">
+						<div><small>Place 30</small><strong>Olga</strong><small>Visit 103</small></div>
+						<div class={full ? "assigned" : "free"}>
+							<small>Place 31</small>
+							<strong>{full ? "Kassandra" : "Open"}</strong>
+							<small>{full ? "Visit 101" : "No visit"}</small>
+						</div>
+					</div>
+					<div class="stage">{full ? "After Kassandra moves" : "Before Kassandra moves"}</div>
+				</div>
+			))}
+		</div>
+	) : (
+		<Fragment>
+		<div class="diagram" aria-hidden={kind === "transaction" ? "true" : undefined}><slot /></div>
+		{kind === "decision" ? (
+			<div class="compact">
+				<strong>Notice met · Slot taken</strong>
+				<div class="branch"><b>Model decides</b>The model combines both facts and writes the answer.</div>
+				<div class="branch"><b>Clinic decides</b>The service blocks the move. The agent explains that the slot is taken.</div>
+			</div>
+		) : (
+			<ol class="compact timeline">
+				<li><b>Owner → Agent</b>Can I move my visit?</li>
+				<li><b>Agent → Service</b>Check whether the move is possible.</li>
+				<li><b>Service → Database</b>Check the visit and the slot. The slot is open.</li>
+				<li><b>Agent → Owner</b>Show the proposal.</li>
+				<li><b>Owner → Agent</b>Please move it.</li>
+				<li><b>Agent → Service</b>Request the change.</li>
+				<li><b>Service → Database</b>Recheck the visit and the slot. It’s still open.</li>
+				<li><b>Service → Owner</b>Ask for confirmation.</li>
+				<li class="event">Another booking takes the slot.</li>
+				<li><b>Owner → Service</b>Approve the move.</li>
+				<li><b>Service → Database</b>Begin the transaction and reload the visit. It hasn’t changed.</li>
+				<li><b>Service → Database</b>Try the conditional update. No rows change.</li>
+				<li><b>Service → Agent</b>The slot is taken.</li>
+				<li><b>Agent → Owner</b>The original visit stays in place.</li>
+			</ol>
+		)}
+		</Fragment>
+	)}
+	<p class="note">{note}</p>
+</figure>
+)}
+
+<style>
+	.scheduling {
+		--panel: #fafaf9;
+		--paper: #fff;
+		--rule: #d6d3d1;
+		--ink: #1c1917;
+		--muted: #57534e;
+		--purple: #6d28d9;
+		--tint: #ede9fe;
+		--green: #115e59;
+		--mint: #ccfbf1;
+		--red: #9f1239;
+		--rose: #ffe4e6;
+		--amber: #854d0e;
+		--gold: #fef3c7;
+		container-type: inline-size;
+		margin: 2rem 0;
+		padding: clamp(.75rem, 3vw, 1.25rem);
+		background: var(--panel);
+		color: var(--ink);
+		border: 1px solid var(--rule);
+		border-radius: 1rem;
+		font-size: 1rem;
+		line-height: 1.45;
+	}
+	:global(html.dark) .scheduling {
+		--panel: #1c1917;
+		--paper: #292524;
+		--rule: #57534e;
+		--ink: #fafaf9;
+		--muted: #d6d3d1;
+		--purple: #c4b5fd;
+		--tint: #37275b;
+		--green: #99f6e4;
+		--mint: #103c39;
+		--red: #fecdd3;
+		--rose: #58182c;
+		--amber: #fde68a;
+		--gold: #503411;
+	}
+	.kicker { color: var(--purple); font-weight: 800; font-size: .73rem; text-transform: uppercase; letter-spacing: .1em; }
+	figcaption strong { display: block; font-size: 1.22rem; line-height: 1.3; margin-top: .25rem; }
+	.note { margin: 1rem 0 0; color: var(--muted); font-size: .91rem; }
+	.pair, .places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+	@container (max-width: 39rem) { .pair { grid-template-columns: 1fr; } }
+	.scheduling table { display: table; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: .22rem; text-align: center; font-size: .82rem; }
+	.scheduling :is(table, caption, th, td) { white-space: normal; }
+	caption, .stage { font-weight: 700; font-size: .94rem; }
+	th { color: var(--muted); padding: .3rem 0; }
+	th:first-child { width: 21%; }
+	td { font-weight: 600; line-height: 1.2; border-radius: .45rem; height: 4.1rem; padding: .22rem; overflow-wrap: anywhere; }
+	td span { display: block; font-size: 1.07rem; font-weight: 800; }
+	.pass, .free { color: var(--green); background: var(--mint); }
+	.wrong { color: var(--red); background: var(--rose); }
+	.omitted { color: var(--amber); background: var(--gold); }
+	.slot { background: var(--paper); border: 1px solid var(--rule); border-radius: .8rem; overflow: hidden; }
+	.time { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .3rem; padding: .7rem; background: var(--tint); color: var(--purple); }
+	.time span, small { font-size: .83rem; }
+	.places { gap: .5rem; margin: .75rem; }
+	.places div { display: grid; text-align: center; border: 1px solid var(--rule); border-radius: .5rem; padding: .65rem .1rem; gap: .3rem; overflow-wrap: anywhere; }
+	.places .free { border: 1px dashed currentColor; }
+	.places .assigned { border-color: var(--purple); }
+	.stage { text-align: center; padding: 0 .4rem .8rem; }
+	.diagram { margin: 1rem 0; }
+	.diagram :global(svg) { display: block; margin: 0 auto; width: 100%; height: auto; }
+	.compact { display: none; margin: 1rem 0; font-size: .94rem; }
+	@container (max-width: 24rem) {
+		.workflow .diagram { display: none; }
+		.workflow .compact { display: block; }
+	}
+	@container (max-width: 23rem) {
+		[data-view="decision"] .diagram { display: none; }
+		[data-view="decision"] .compact { display: block; }
+	}
+	.diagram :global(.messageText) {
+		paint-order: stroke;
+		stroke: var(--panel) !important;
+		stroke-width: 4px;
+		stroke-linejoin: round;
+	}
+	/* Keep the sequence in reading order even when Mermaid draws the desktop view. */
+	@container (width > 36rem) {
+		.timeline {
+			display: block;
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			margin: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+	@container (max-width: 36rem) {
+		[data-view="transaction"] .diagram { display: none; }
+		.timeline { display: block; }
+	}
+	.compact b { display: block; color: var(--purple); }
+	.branch, .timeline li { padding: .6rem .8rem; border-left: 2px solid var(--purple); }
+	.branch { margin-top: .6rem; background: var(--paper); }
+	.timeline { list-style: none; padding-left: .4rem; }
+	.timeline li { position: relative; }
+	.timeline li::before { content: ""; position: absolute; background: var(--purple); width: .56rem; height: .56rem; border-radius: 50%; left: -.34rem; top: 1rem; }
+	.event { color: var(--purple); background: var(--tint); font-weight: 700; }
+	.diagram :global(.node rect), .diagram :global(rect.actor) { fill: var(--paper) !important; stroke: var(--rule) !important; rx: 7px; }
+	.diagram :global(.node.owner rect), .diagram :global(rect.note) { fill: var(--tint) !important; stroke: var(--purple) !important; }
+	.diagram :global(.nodeLabel), .diagram :global(text), .diagram :global(tspan) { color: var(--ink) !important; fill: var(--ink) !important; }
+	.diagram :global(.flowchart-link), .diagram :global(.actor-line), .diagram :global(.messageLine0), .diagram :global(.messageLine1) { stroke: var(--muted) !important; }
+	.diagram :global(marker path), .diagram :global(marker polygon) { fill: var(--muted) !important; stroke: var(--muted) !important; }
+</style>

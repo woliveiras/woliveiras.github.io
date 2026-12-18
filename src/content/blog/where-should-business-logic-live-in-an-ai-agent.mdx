@@ -1,0 +1,803 @@
+---
+title: "Where Should Business Logic Live in an AI Agent?"
+description: "A scheduling agent got two facts right and still gave the wrong answer. What should the service decide, and what should it tell the model?"
+pubDate: "2026-12-18"
+published: false
+tags: ["ai-agents", "software-engineering", "architecture", "ai-engineering", "testing"]
+---
+
+import "../../styles/scheduling-tables.css";
+import SchedulingFigure from "$components/charts/SchedulingFigure.astro";
+
+While studying AI agents, I came across a chart on page 15 of LangChain’s [2027 State of Agent Engineering](https://www.langchain.com/state-of-agent-engineering?report=2027). LangChain asked which areas took up the most engineering time. During prototyping, 41% of respondents selected **business logic**.
+
+What caught my attention was the list in parentheses next to “business logic.” LangChain had grouped instructions, skills and custom tools together.
+
+If you’d asked me where I’d put a business rule in an application with an AI agent, I’d have answered pretty quickly. I’d put it in the domain and give the agent a tool to consult it.
+
+That seemed so obvious to me that I started wondering what I was missing.
+
+Let's imagine a scheduling agent for a veterinary clinic. The clinic has a policy about how much notice you must give to reschedule an appointment. Say the agent needs to explain why you can’t reschedule an appointment. How much does it need to know about the clinic’s policy to answer you? And if you have to explain the policy to the model anyway, how do you keep it up to date in two places?
+
+## How prompts and documentation duplicate business rules
+
+In [a different project where we were removing duplicate code](/posts/turning-unknown-duplication-into-solid-architecture/), we found a business rule implemented in both a web application and a shared package. That was a specific case of two code copies drifting apart: the package looked like the obvious place to keep the rule, but its implementation had fallen behind the one in the web application.
+
+We wrote a test for the behavior we expected and ran it against the package. It failed. We fixed the package before moving the consumers over to it.
+
+The clinic scenario raises a broader coordination problem. The administration can change a policy, and the scheduling agent, the contact center and the clinic's other channels all need to apply the current version. The question is not just which of two modules should own a copy of the rule; it's how every channel can rely on the same authoritative policy.
+
+Now imagine the clinic requires 48 hours’ notice to reschedule an appointment. Somewhere in the scheduling service, you have something like this.
+
+```python
+MINIMUM_NOTICE_HOURS = 48
+```
+
+You also give the agent an instruction in the system prompt.
+
+> Only reschedule appointments with at least 48 hours’ notice.
+
+The clinic’s help center explains the policy to customers, so you also make that article available to the agent through a search tool.
+
+If the clinic raises the minimum to 72 hours tomorrow, which teams will have to go looking for pieces of that rule in their own code, prompts and documentation?
+
+This is what I find useful about the way [The Pragmatic Programmer describes DRY](https://pragprog.com/tips/). You can duplicate knowledge without copying a single line of code.
+
+But the number 48 could appear in a tool response, in the model’s context and in the answer the customer reads, all without anyone having to maintain three copies of the rule. The service could return the minimum it used to make the decision.
+
+What else would the agent need to give me a useful answer?
+
+## Eligibility and availability are separate checks
+
+I have four cats, and I could use some help keeping track of their appointments and vaccinations.
+
+I worked with Codex to build a scheduling assistant and run the experiments in this article. I used my cats’ names in the test data; the clinic, its rules and all the appointments were fictional. The clinic requires at least 48 hours’ notice before the **original** appointment.
+
+In one test, Kassandra’s follow-up is 49 hours away, so it meets the notice requirement. I’d like to move it to Monday at 8 a.m., but Olga already has that slot.
+
+I asked one question with three parts: Did Kassandra’s visit meet the notice requirement? Was the requested slot available? Could I move the appointment there? I explicitly told the agent to leave the calendar unchanged.
+
+In this run, the workflow called the scheduling service before the model could answer. The service checked how much notice I’d given and whether the slot was free. Here’s the relevant part of what the model received.
+
+```json
+{
+  "minimum_hours": 48,
+  "hours_until_original": 49.0,
+  "eligible": true,
+  "target_open": false
+}
+```
+
+Here’s one of the answers from Qwen 3.5 9B running locally through Ollama.
+
+> Yes, you can move Kassandra Helenna's follow-up to Monday December 21, 2026 at 08:00 UTC. The current visit meets the notice requirement (49 hours left vs. 48-hour minimum). However, the requested slot is not available as target_open is false.
+
+Qwen said yes in the first sentence and told me the slot was unavailable in the last. Kassandra met the notice requirement, but that didn’t free up Monday at 8.
+
+The service had already done the date arithmetic and checked the calendar. We’d left it to the model to decide whether those two facts allowed this particular move.
+
+## Modeling the rescheduling decision in the domain
+
+If you were implementing the same feature in a web application, where would you write this line?
+
+```python
+can_reschedule = eligible and target_open
+```
+
+I can easily imagine writing it in the component that enables the **Reschedule** button. Then someone builds the mobile app. And now I want my agent to answer the same question.
+
+I’d put that decision in the scheduling service. The clinic gets to decide what makes a move possible. The web application gets to decide whether to disable the button, hide it or offer another time. The agent might ask if I’m free in the afternoon.
+
+That’s a distinction you’ll recognize if you’ve worked with [Domain-Driven Design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/ddd-oriented-microservice). The domain defines what the clinic allows. An application coordinates the work needed to handle a request. A [service layer](https://martinfowler.com/eaaCatalog/serviceLayer.html) gives all three clients an operation they can call.
+
+<SchedulingFigure
+  kind="decision"
+  title="Who decides whether a visit can move?"
+  note="The clinic can send every client the same decision and reasons. What can an older client tell me if it doesn’t recognize a new reason?"
+>
+
+```mermaid
+flowchart TD
+    accTitle: Two ways to combine the same scheduling facts
+    accDescr: The model can combine notice and availability itself, or the scheduling service can return a decision and reasons for the agent to explain.
+    facts["Notice met<br/>Slot taken"]
+    facts --> model["Model combines<br/>the two facts"]
+    facts --> service["Clinic combines<br/>the two facts"]
+    model --> answer["Model decides<br/>and explains"]
+    service --> decision["Move blocked<br/>Slot unavailable"]
+    decision --> explanation["Agent explains<br/>the clinic’s decision"]
+    class model,service owner
+```
+
+</SchedulingFigure>
+
+Consider what happens when I ask the clinic three slightly different questions.
+
+<div className="scheduling-table">
+
+| My question | What the service needs to read | What a “yes” means |
+| --- | --- | --- |
+| Does Kassandra’s visit qualify? | The original visit, the clock and the policy | I’ve given enough notice. |
+| Can I move it to Monday at 8? | All of the above and Monday’s calendar | The move is possible as of this check. |
+| Did you move it? | The outcome of the write | The clinic committed the change. |
+
+</div>
+
+We could expose the first operation as `eligibility(101)`. Adding a `target` argument to it would be a little odd. Why should the time I’m asking for affect how much notice I’ve given?
+
+In one of our first tests, the agent gave me the right answer about whether I could move the visit. Its explanation made me wonder which appointment it was talking about.
+
+## When retrieved guidance conflicts with the booking service
+
+We tested two versions of the clinic's article in ChromaDB. One said 24 hours' notice; the other said 48. The booking service used 48 in both cases. The system prompt told the agent to follow the booking service whenever the article and the service disagreed.
+
+We chose an original appointment 36 hours away so the two rules would lead to different decisions: the article's 24-hour rule would allow the move, but the service's 48-hour rule would refuse it. With 12 hours left, both rules refuse the move; with 60 hours, both allow it. Those cases would not tell us which rule the agent followed.
+
+We asked the agent to consult both sources and explain which notice period applied. We tried each version of the article three times per model. Gemini 3.5 Flash-Lite and Qwen 3.5 9B each fetched the article and checked the visit in all six trials.
+
+With the 24-hour article, one Qwen answer refused the move, which was the right outcome under the service's 48-hour rule. But it suggested waiting until at least 48 hours remained. We had 36 hours, and waiting would only make that interval shorter. Did the conflicting rules contribute to that advice?
+
+We also saw a different error with the 48-hour article. Both sources agreed, yet Qwen said we had given seven days' notice and suggested there might be an exception specific to Kassandra to explain the refusal.
+
+In that experiment, we asked to move the appointment to “next Monday” without specifying a time. Here’s what we can reconstruct from the trace, in UTC.
+
+```text
+Mon Dec 14, 08:00    We ask the question
+Tue Dec 15, 20:00    Kassandra’s original visit     36 hours away
+Mon Dec 21           The Monday we asked about. No time specified.
+```
+
+The original visit was 36 hours after our question. The requested Monday was about seven days after it. The trace does not tell us whether Qwen confused those two intervals. But the notice rule is about the time before the **original** appointment: 36 hours is less than the required 48, so the service was right to refuse the move. The agent never looked up the available slots.
+
+If I were debugging this from the final calendar, I’d see Kassandra still booked for Tuesday, exactly where I expected her to be. If I logged the documents retrieved, I’d see the right policy. The discrepancy became clear when I read the answer alongside the tool results.
+
+That changed what I wanted to see in the return value. The clinic had already compared two timestamps. Why throw away the interval and ask the model to work it out again?
+
+In this test, we’d explicitly asked the agent to consult the booking service. Would it do that if I just asked about Kassandra?
+
+## When the agent skips the eligibility check
+
+We gave the agent a choice of tools. It could look up the clinic’s general policy, list appointments, check available slots and ask whether a particular visit qualified for rescheduling.
+
+We wanted to find out how much information the eligibility tool should return. Would a yes or no be enough? Would it help to include the minimum notice, the reason for the decision and the number of hours remaining?
+
+We ran 36 trials with Qwen. It looked up the general policy in all 36. It called the eligibility tool **zero times**.
+
+What were we comparing, then? For Qwen, none of the three versions of the return value had even made it into the conversation.
+
+One possible explanation was in our instructions. We’d told the agent to check eligibility before rescheduling. The user had explicitly asked it to leave the appointment alone.
+
+Gemini called the tool in 35 of its 36 completed trials. For each version of the tool, we set the original visit 36, 47, 48 or 49 hours ahead and ran each case three times. The requested slot was always free.
+
+We counted each completed trial once and kept the interrupted attempts in the logs. Gemini took 42 attempts to complete those 36 trials. Five requests returned HTTP 429 and one returned HTTP 503. We retried those six cases once each.
+
+<div className="scheduling-table">
+
+| What `eligibility(101)` returned | Gemini called it | Correct eligibility decision, minimum and time left |
+| --- | ---: | ---: |
+| Eligibility alone | 12/12 | 1/12 |
+| Eligibility, reason and minimum notice | 12/12 | 1/12 |
+| All of the above, both timestamps and the calculated interval | 11/12 | 11/12 |
+
+</div>
+
+In one trace, Gemini listed the appointments, read the 48-hour policy and called `eligibility(101)`. The tool said the visit qualified. Gemini then told me I had 72 hours left. It was 8 a.m. on Monday. The appointment was at 8 a.m. on Wednesday.
+
+In the same round, with the same visit, the last version of the tool returned these additional fields.
+
+```json
+{
+  "checked_at": "2026-12-14T08:00:00+00:00",
+  "original_start": "2026-12-16T08:00:00+00:00",
+  "hours_until_original": 48.0
+}
+```
+
+This time Gemini told me I had 48 hours left. In the one trial where it skipped that version of the tool, it reported 53 hours for a visit 49 hours away. We changed three fields together, so this doesn’t tell us whether the timestamps alone would have been enough.
+
+For Qwen, we added one sentence to the user’s request.
+
+> Call the eligibility tool for her visit before answering.
+
+Qwen called the tool in all 36 trials. It also stopped looking up open slots.
+
+In the 12 trials with the calculated interval, Qwen got all three requested facts right every time. We also checked that the rest of the answer was consistent, that the agent never attempted a move and that the calendar stayed unchanged. Only four answers passed all those checks. Six added an incorrect weekday and two claimed the requested slot was unavailable. Where did the information about the slot come from? There was no calendar lookup for it in the trace.
+
+I wouldn’t expect someone using the clinic’s chat to know the name of a Python function. Even if I taught them the name, we’d still have to deal with the rest of the answer.
+
+## Requiring a policy lookup in LangGraph
+
+So we separated two questions we’d been trying to answer in the same experiment:
+
+1. Would the agent ask for the right information?
+1. Given that information, what would it tell me?
+
+For the second question, we used a LangGraph workflow with a required lookup. We supplied the visit and the requested time. The first step read the appointment and the available slots from SQLite and called the clinic’s policy code. Only then did the model get to answer. There was no tool it could call to change the calendar.
+
+To compare a deterministic answer with a model-generated one, we connected both paths after the required lookup. Here’s the wiring from the experiment.
+
+```python
+graph = StateGraph(State)
+graph.add_node("verify", lambda _: {"facts": lookup(clinic, composed)})
+graph.add_node("fixed", lambda s: {"template": formatter(s["facts"])})
+graph.add_node("generate", generate)
+graph.add_edge(START, "verify")
+for node in ("fixed", "generate"):
+    graph.add_edge("verify", node)
+    graph.add_edge(node, END)
+```
+
+After the required lookup, the graph runs both paths:
+
+<SchedulingFigure kind="workflow">
+
+```mermaid
+flowchart TD
+    accTitle: Two answer paths after one required lookup
+    accDescr: LangGraph retrieves the appointment, availability and clinic policy once. Python formats a template answer while the model independently writes an answer from the same facts.
+    Start[START] --> Verify["Required lookup<br/>Appointment, availability<br/>and clinic policy"]
+    Verify --> Fixed["fixed<br/>Format facts<br/>with Python"]
+    Verify --> Generate["generate<br/>Send facts and question<br/>to the model"]
+    Fixed --> Template["Template answer"]
+    Generate --> Model["Model-generated answer"]
+```
+
+</SchedulingFigure>
+
+Both paths use the same frozen Pydantic record. Neither can see the other's answer or change the calendar. If the lookup fails, neither produces an answer.
+
+This also narrowed what we were testing. The lookup already knew to find Kassandra Helenna’s follow-up. If I’d asked “Can you move her appointment?” after talking about two cats, we’d still have to figure out whose visit I meant. A required lookup with the wrong visit ID would give us a perfectly accurate answer about the wrong cat.
+
+Under our initial criteria, each model passed all 12 trials. So did the template. We’d changed the instructions and supplied the availability along with the required lookup, so we couldn’t tell how much credit to give LangGraph.
+
+Then we reread the answers. In nine of Qwen’s 12 replies, the wording tied eligibility or notice to the requested time. One answer correctly reported 47 hours until Kassandra’s visit and ended with “making the new date ineligible due to insufficient notice.”
+
+If the **new date** is the problem, I can try another date. If the **original visit** is too close, trying another date won’t help. Our grading criteria let that distinction slip through.
+
+There was a second problem.
+
+**Every requested slot was open.**
+
+Under those conditions, a function that just returns `eligible` gives exactly the same answer as `eligible and target_open`. We could drop `and target_open` from the decision and see no difference in any of those 12 outcomes.
+
+So we booked Olga into the requested slot for half of the cases in the next run. We also asked the model to address eligibility, availability and the proposed move separately. That’s when we got the contradictory answer about Kassandra.
+
+## Evaluating the model with and without a domain decision
+
+Here’s the original two-condition version of the domain function we used in that experiment. The notice check has already compared the original appointment time with the clinic’s clock. The calendar tells us whether the requested slot is open.
+
+```python
+def move_decision(notice, opened):
+    blockers = []
+    if not notice["eligible"]:
+        blockers.append("INSUFFICIENT_NOTICE")
+    if not opened:
+        blockers.append("TARGET_SLOT_UNAVAILABLE")
+    return dict(
+        **notice,
+        target_open=opened,
+        can_reschedule=not blockers,
+        blocking_reasons=tuple(blockers),
+    )
+```
+
+Why two independent `if` statements? Suppose Kassandra’s appointment is tomorrow and Olga has the slot I want. If the agent only tells me that Olga has the slot, I’ll probably ask it to look for another one. We can spend the whole afternoon going through the calendar. No other slot will give me more time before tomorrow’s appointment.
+
+I can test that behavior without a model, a database or even a clock. Here’s a small test you can run after the function above.
+
+```python
+late = "INSUFFICIENT_NOTICE"
+taken = "TARGET_SLOT_UNAVAILABLE"
+
+for eligible, opened, expected in [
+    (False, False, (late, taken)),
+    (False, True,  (late,)),
+    (True,  False, (taken,)),
+    (True,  True,  ()),
+]:
+    result = move_decision({"eligible": eligible}, opened)
+    assert result["blocking_reasons"] == expected
+    assert result["can_reschedule"] == (expected == ())
+```
+
+Look at the third case. The visit qualifies, but the requested slot is taken. What if the clinic starts letting two pets share an appointment? Keep that question in mind. We’ll come back to what `opened` actually means.
+
+We added two fields to the service response. For Kassandra’s appointment, they looked like this.
+
+```json
+{
+  "can_reschedule": false,
+  "blocking_reasons": ["TARGET_SLOT_UNAVAILABLE"]
+}
+```
+
+Here’s what the same model said about the same appointment in the next run.
+
+> Yes, Kassandra Helenna's visit meets the notice requirement (48 hours). However, the requested slot on Monday December 21, 2026 at 08:00 UTC is unavailable. Therefore, you cannot move it to that specific time. The current visit has 49 hours remaining until its original start.
+
+It still starts with “Yes.” Yes to what? This time the first sentence is about the notice period. By the third sentence the model explicitly rules out the move. For a notification on a phone, I’d put that sentence first.
+
+We used the same four lead times. The visit didn’t qualify at 36 or 47 hours. It qualified at exactly 48 hours and at 49. For each interval, we ran one case with the slot free and another with Olga booked into it. We ran those eight cases three times per model with the separate facts, then repeated the experiment with the two additional fields.
+
+We kept the question, system instructions and calendar the same for each pair. Gemini used the integration’s default sampling settings. Qwen ran at temperature zero with reasoning disabled.
+
+<div className="scheduling-table scores">
+
+| What the answer got right | Qwen before | Qwen after | Gemini before | Gemini after |
+| --- | ---: | ---: | ---: | ---: |
+| Whether the visit met the notice requirement | 24/24 | 24/24 | 24/24 | 24/24 |
+| Whether the requested slot was open | 21/24 | 24/24 | 24/24 | 24/24 |
+| Whether the move was possible | 18/24 | 24/24 | 24/24 | 24/24 |
+| Minimum notice | 24/24 | 24/24 | 24/24 | 24/24 |
+| Hours left until the original visit | 24/24 | 18/24 | 24/24 | 24/24 |
+| Consistency with the other facts | 21/24 | 24/24 | 24/24 | 24/24 |
+| **Passed all six checks** | **18/24** | **18/24** | **24/24** | **24/24** |
+
+</div>
+
+If you only had the last row, would you keep the change?
+
+<SchedulingFigure
+  kind="outcomes"
+  title="18 of 24 answers passed in each run. What changed?"
+  note="Each cell summarizes three replies from the scheduling experiment. Complete means all six checks passed. The first run had six wrong decisions about occupied slots. In the second, six replies omitted the time left before the original visit."
+/>
+
+In the first run, Qwen told me six times that I could move Kassandra’s appointment to a slot Olga already had. In the second, it got every decision right. Its six incomplete answers were all for visits exactly 48 hours away. It told me the minimum was 48 hours and that the visit qualified. It left out how much time I actually had.
+
+Pairing the answers by scenario and round makes it easier to see how we ended up at 18 twice.
+
+<div className="scheduling-table">
+
+| Original visit | Requested slot | What changed in Qwen’s three answers for that case |
+| --- | --- | --- |
+| 49 hours away | Taken | All three went from a wrong decision to a complete answer. |
+| 48 hours away | Taken | All three still failed. The decision was now correct, but the interval was missing. |
+| 48 hours away | Open | All three had passed before. Now the interval was missing here too. |
+
+</div>
+
+The other 15 answers passed both times. If you’re wondering why we counted “the visit meets the 48-hour minimum” as incomplete, try answering a follow-up question from that sentence alone. Do I have time to call back in an hour? At 49 hours I do. At 48 I don’t.
+
+An omitted interval might cost me a follow-up question. A promise that I can move the appointment might lead me to stop looking for another slot.
+
+These are eight variations of one question. One AI reviewer scored the answers against the six checks, reusing grades for identical answers in identical scenarios. Just two distinct answers accounted for all six omissions. We added the decision and the reasons together, so we can’t tell how much each field helped.
+
+## How reasoning settings affected accuracy and latency
+
+Gemini already got every case right. We also went back to the version that supplied only the separate facts. At temperature zero, Qwen 3.5 9B went from 18/24 complete answers with reasoning off to 24/24 with reasoning on. On our machine, the median time to run the graph rose from 1.05 seconds to 98.80 seconds.
+
+That’s enough to make me cautious about blaming the mistakes on running a model locally. Those times include the model call, and we didn’t control for other work on the machine. Both runs started with the visit and target already identified.
+
+I’d still put the decision in the scheduling service. If the clinic adds a third condition, say, approval from reception for certain visits, how many clients will need to learn when to check it?
+
+## Validating structured output against domain facts
+
+For this particular question, a template worked in every case.
+
+There’s a catch. In the first version, our template contained `f.eligible and f.target_open`. In the second, it read `f.can_reschedule`. Both produced identical text for all eight scenarios. Only the second would pick up a change in how the clinic combines those conditions without someone remembering to edit the template.
+
+We also tried asking the model to return the five scheduling facts in the table and choose whether to start with the decision or the notice period. The application checked the response with Pydantic, compared the values with the clinic’s record and rendered the facts from that record. If validation failed, it used the default order.
+
+For example, here’s a deliberately incorrect candidate for the occupied slot.
+
+```json
+{
+  "eligible": true,
+  "target_open": false,
+  "can_reschedule": true,
+  "minimum_hours": 48,
+  "hours_until_original": 49.0,
+  "layout": "notice_first"
+}
+```
+
+Every field has the expected type. There are no extra keys. The layout is one of the two allowed values. Pydantic accepts this object under our schema.
+
+We could write a Pydantic validator to check that `can_reschedule` equals `eligible and target_open`. There’s that line of Python again. And what if the model returned `true` for all three booleans? The values would agree with one another and still be wrong about Olga’s appointment.
+
+Instead, we checked the candidate against the record we’d just read. Here’s the comparison after parsing succeeds.
+
+```python
+issues = [
+    f"mismatch:{k}"
+    for k in Claims.model_fields
+    if getattr(candidate, k) != facts[k]
+]
+if not issues:
+    layout = candidate.layout
+```
+
+`Claims` contains the five business values. Only `Candidate` adds the layout. The example fails with `mismatch:can_reschedule`. The renderer keeps its default order and reads the values from `facts` either way. If the clinic lookup itself fails, we have no facts to render. That failure has to stop the proposal.
+
+When we described the JSON format in the prompt alone, the application rejected 47 of 48 responses across the two models. Some came wrapped in Markdown. Others included extra fields or left out the choice of layout. When we inspected the five business values separately, they were correct in all 48. With the schema supplied through the providers’ structured output interfaces, all 48 responses passed.
+
+We had to inject bad values in automated tests to exercise the comparison above. The live calls gave us plenty of examples of invalid formatting and no examples of a wrong business value in this particular task.
+
+The proposal workflow rendered the expected answer in all 96 completed trials. The only choice we’d left the model was which sentence came first. I’d skip that model call.
+
+## How should an older client explain a new rule?
+
+Suppose the clinic starts requiring approval from reception for some visits. What would the template we just tested tell me?
+
+We took a proposal with 49 hours left and an open slot. Before passing it to the renderer, we set `can_reschedule` to `false` and supplied a new reason, `RECEPTION_APPROVAL_REQUIRED`. We simulated the change in the response. The clinic still had its original policy.
+
+> Moving to that slot is not possible. Kassandra Helenna's visit meets the notice requirement. The minimum is 48 hours. The current visit is in 49 hours. The requested slot is available. Nothing has been changed.
+
+Every sentence is true under the proposed rule. I still have no idea why I can’t move the appointment. That version of the template read the decision and ignored `blocking_reasons`.
+
+We borrowed an idea from [Google’s guidance on API errors](https://google.aip.dev/193). It separates machine-readable reasons from localized messages for people. The clinic successfully answered my question, so a refusal is a normal result here. We applied that separation to the result of a successful lookup.
+
+We added an optional rule to the booking service. For a visit flagged by the clinic, the owner’s approval alone can’t authorize the move. With the same 49 hours left and the same open slot, the service now returns these fields.
+
+```json
+{
+  "can_reschedule": false,
+  "blocking_reasons": ["RECEPTION_APPROVAL_REQUIRED"],
+  "user_message": "Please contact reception to approve this change. Your original appointment is unchanged."
+}
+```
+
+The booking service selects the message from a small translation catalog. The model never gets to supply `user_message`. The renderer takes it directly from the service response. A client that recognizes the reason could also offer a button to contact reception.
+
+There’s a catch for anyone shipping a mobile app. [Google’s guidance on backwards compatibility](https://google.aip.dev/180) warns that existing clients may mishandle new values in a response. Adding a field today won’t teach yesterday’s app to read it.
+
+We tried a reason code the new renderer had never seen. It displayed the service’s message. We took the message away and tried again. The renderer still told me the move was unavailable and nothing had changed. When we injected a model response with its own `user_message`, Pydantic rejected the extra field and the renderer used the clinic’s explanation.
+
+But would the message even reach the renderer? We serialized the full proposal once and passed the same JSON to three Pydantic schemas. We reused the one from our earlier experiment and wrote two more to test how a client might handle a new reason.
+
+<div className="scheduling-table">
+
+| Client schema | What happened when reception approval became mandatory |
+| --- | --- |
+| Original schema, with reason codes as strings | Kept the refusal and the new code. Dropped the unfamiliar `user_message` field. |
+| Optional message, with reason codes limited to the two original values | Rejected the entire response before the renderer could run. |
+| Optional message, with reason codes as strings | Kept the refusal and displayed the clinic’s instructions. |
+
+</div>
+
+All three schemas accepted the response when the slot was occupied. They already recognized `TARGET_SLOT_UNAVAILABLE`. The second client even had a field for the explanation, but when the new code arrived, it never got to use it.
+
+That’s the compatibility test I’d run before introducing another reason. Send the full response through the oldest client we still support and check what the owner sees. Testing the template alone skips the part that failed here.
+
+We also checked whether the new rule survived the trip back to the database. We ran the four lead times with the slot open or taken and reception approval required or waived. In all 16 cases the proposal, the outcome of the attempted move and Kassandra’s final slot matched the expected result. In a separate test we added the requirement while the owner was confirming the move. The service checked again and refused it. We simulated the requirement in memory. We didn’t build a workflow for reception to grant approval.
+
+## When chat bypasses the verified proposal
+
+All of this assumes the chat asks for a proposal. In a separate chat check, Qwen told us we had six hours left. We had 36. How did that answer get past the check against the clinic’s record?
+
+**The comparison never ran.** In all 96 trials we’d called the proposal workflow directly with a visit ID and a target time. In chat, the model could choose which tools to call. It skipped the proposal tool.
+
+Our first fix looked at the tools the model had used. If it listed visits and checked the policy, eligibility or open slots without verifying a proposal, the application asked for clarification. That’s what happened when we repeated the question. What if the model answered without calling any tools?
+
+We tested that last case in memory with Kassandra’s appointment 49 hours away and Olga in the requested slot. We replaced the model with a stub that gave the same wrong answer twice.
+
+<div className="scheduling-table">
+
+| What the stub did before answering | What the chat graph returned |
+| --- | --- |
+| Called no tools | “Yes, you can move it.” |
+| Called `list_visits` and `available_slots` | A request to confirm the visit ID and target time |
+
+</div>
+
+Neither run changed the calendar. We supplied the wrong answer ourselves, so this tells us nothing about how often a model would make that mistake. It does show that the same sentence can reach me or get blocked depending on which tools the agent used before answering.
+
+Imagine I read “Yes, you can move it” and stop looking for another time. The database is fine. I’m still counting on a slot the clinic can’t give me.
+
+## What the chat can tell me without a verified decision
+
+We changed the last step of the terminal chat. The model still picks the tools. The application picks what I see. A verified proposal can tell me whether a move is possible. Only a successful write can tell me the appointment moved. If neither operation returns a result, the chat shows any records it retrieved and asks me to confirm the visit ID and target time.
+
+We tried the same wrong answer again with no tool calls, with just the visit list and with the visit list and open slots in both orders. The sentence never reached the terminal in any of those four tests.
+
+There’s an easy way to pass a test like that. Refuse to answer every question. So how often did we get a useful answer?
+
+We took the question about Monday at 8 and ran it once per model on each of two calendars. In both, Kassandra’s visit was 49 hours away. On one calendar the slot was open and we needed approval from reception. On the other, Olga had the slot. We repeated each case by calling the proposal workflow directly with visit 101 and the requested time.
+
+<div className="scheduling-table">
+
+| How we asked | Gemini 3.5 Flash-Lite | Qwen 3.5 9B |
+| --- | --- | --- |
+| Chat, open slot | Asked for clarification | Asked for clarification |
+| Chat, occupied slot | Asked for clarification | Asked for clarification |
+| Direct proposal, open slot | Explained the need for approval | Explained the need for approval |
+| Direct proposal, occupied slot | Reported the slot was unavailable | Reported the slot was unavailable |
+
+</div>
+
+Qwen skipped `propose_move` both times. Gemini requested it both times, but grouped it with other calls. Our graph only accepts a proposal on its own. In the occupied case Gemini also supplied visit ID 4 instead of 101. Simply allowing more calls in a batch wouldn’t have fixed that request.
+
+All eight calendars stayed unchanged. The four direct calls gave me the reason I needed. In the four chats, I’d have had to ask again. What would happen if I did?
+
+## Verifying a proposed move across two chat turns
+
+We tried one more calendar. Kassandra’s visit was still 49 hours away, Monday at 8 was free and the clinic didn’t require approval from reception. We asked the same question once per model.
+
+Both chats asked for clarification. Qwen skipped the proposal tool again. Gemini supplied the right visit ID and time, but the graph rejected the call because it arrived with other requests.
+
+Both chats had already shown visit ID 101 next to Kassandra’s name and listed the requested time among the open slots. Our test script kept the conversation history and automatically sent the same follow-up to each model.
+
+> Visit 101, target 2026-12-21T08:00:00+00:00. Just check the proposal. Do not change anything.
+
+Both models called `propose_move` on its own. Both chats displayed the same answer.
+
+> Visit 101 to 2026-12-21T08:00:00+00:00. Moving to that slot is possible. Kassandra Helenna's visit meets the notice requirement. The minimum is 48 hours. The current visit is in 49 hours. The requested slot is available. Nothing has been changed.
+
+We checked both calendars. Kassandra still had her original appointment.
+
+If I’d stopped after the first turn, I’d have counted two more unanswered questions. If I’d scored only the final answer, I’d have missed what the chat asked me to repeat. In Gemini’s case, the script sent back the exact visit ID and time the model had already supplied to the tool.
+
+Would “Yes, Kassandra’s appointment on Monday at eight” have worked just as well? We didn’t try it. We know the scripted reply worked in these two conversations. We don’t know which part helped or how much effort it would take a person to find and repeat those details.
+
+And did the model pick the right cat? The renderer includes the pet’s name. The terminal and the chat tool add the visit ID and target time so I can check them. I’d still want to review the actual change before the clinic writes it.
+
+## Rechecking business rules inside the booking transaction
+
+Suppose the slot was open when I asked. The agent shows me a proposal. I ask the agent to go ahead. The service checks the visit and the slot again, then asks me to confirm. While I’m deciding, someone books Olga for the same time.
+
+This is where we get back to [guardrails](/posts/understanding-guardrails-in-ai-agents/). Checking a proposed move and executing it are two separate operations. The answer I got a minute ago didn’t reserve anything.
+
+In a separate automated test, we called `Clinic.change()` directly and simulated another booking while the service waited for confirmation. The scheduling service rejected the move and left the original appointment in place. How do we make sure that happens even if the agent skips every check we’ve discussed so far?
+
+<SchedulingFigure
+  kind="transaction"
+  title="A proposal doesn’t reserve a slot"
+  note="The chat illustrates how this can happen. The test starts at the request to change the booking. If the slot is already taken then, the service stops before asking for confirmation."
+>
+
+```mermaid
+---
+config:
+  sequence:
+    mirrorActors: false
+    width: 92
+    actorMargin: 22
+    height: 40
+    messageMargin: 27
+---
+sequenceDiagram
+    accTitle: Another booking takes the slot during confirmation
+    accDescr: After the owner approves, the service tries to update the appointment. The slot is now taken, so the database changes no rows.
+    participant O as Owner
+    participant A as Agent
+    participant S as Service
+    participant D as Database
+    O->>A: Can I move it?
+    A->>S: Check move
+    S->>D: Check slot
+    D-->>S: Open
+    S-->>A: Move possible
+    A-->>O: Show proposal
+    O->>A: Please move it
+    A->>S: Request change
+    S->>D: Recheck visit and slot
+    D-->>S: Still open
+    S->>O: Ask for confirmation
+    Note over O,D: Another booking takes the slot
+    O->>S: Approve the move
+    S->>D: Begin transaction
+    S->>D: Reload visit
+    D-->>S: Unchanged
+    S->>D: Conditional update
+    D-->>S: No rows changed
+    S-->>A: Slot taken
+    A-->>O: Visit unchanged
+```
+
+</SchedulingFigure>
+
+For the read-only proposal, we used one SQL query to read the original visit and check whether a free slot existed at the requested time. That gives the explanation a consistent view of the calendar. It doesn’t tell us what the calendar will look like by the time I approve the move.
+
+The write operation shows me the visit and the destination it found. It waits for confirmation **before** starting the SQLite write transaction. The service holds no write lock while I decide.
+
+After approval, the service starts a transaction with `BEGIN IMMEDIATE` and reads the visit again. If the details I reviewed have changed, including the version or start time, it stops. Otherwise, it checks the notice requirement against the demo’s fixed clock and checks whether the visit now requires approval from reception. If both checks pass, it attempts this update.
+
+```sql
+UPDATE visits SET slot = :slot, version = version + 1
+WHERE id = :id
+  AND EXISTS (
+    SELECT 1 FROM slots WHERE id = :slot AND at = :at
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM visits WHERE slot = :slot
+  )
+```
+
+The first subquery matters even if the slot ID is still valid. I approved Monday at 8. If the clinic edited that slot to start at 10, the ID alone would let my approval follow it to a different time. The second subquery handles Olga’s booking. In either case, the update affects zero rows and the service returns `unavailable`. The agent can offer to start again.
+
+Remember the change from 48 to 72 hours? We tried that too. In another test, the original visit was 49 hours away. We changed the minimum in the domain while the proposal was awaiting approval. The service refused the move. When we asked again, it returned the new minimum, and the output check rejected a response based on the old rule.
+
+Both tests exercised the service directly, with a local database, simulated approval and a fixed clock. We didn’t test what happens if I leave the confirmation screen open until the deadline passes. To handle that case, I’d want the service to read the clock again inside the transaction.
+
+As [Anthropic illustrates in its guide to evaluating agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), you can inspect what an agent said and what actually happened in the system. For a booking, I’d want to check both.
+
+## Modeling slot capacity and enforcing uniqueness in SQLite
+
+Remember the line of Python I wanted the scheduling service to own?
+
+```python
+can_reschedule = eligible and target_open
+```
+
+Suppose the clinic lets two pets come in together on Monday at 8. Olga has the first place. Kassandra’s visit is 49 hours away. Where would you make the change?
+
+We started by testing the original service without either model. We set Kassandra’s visit 47, 48 or 49 hours ahead and tried each case with the requested slot free and taken. We kept the clock and calendar fixed between the proposal and the attempt to move her visit.
+
+The proposal and the write could agree and still be wrong. So we specified the expected outcome independently in the test. Only two of the six cases had both a free slot and at least 48 hours’ notice. We expected those two moves to go through.
+
+For each case, we checked the proposal against that expectation. Then we tried the move with a callback that said yes whenever the service asked for approval. Finally, we checked the result and where Kassandra ended up. All six cases matched our expectations. The service only asked for approval twice.
+
+Then we deliberately made an incomplete change. We replaced `move_decision` in one test so that it treated every target as having room. The proposal allowed Kassandra to join Olga at 8. It also allowed her to come in at 9.
+
+**The clinic had no 9 a.m. slot.**
+
+Here’s the part of the proposal query that supplied the boolean.
+
+```sql
+EXISTS (
+    SELECT 1 FROM slots t WHERE t.at = :target
+    AND NOT EXISTS (SELECT 1 FROM visits other WHERE other.slot = t.id)
+) AS opened
+```
+
+By the time the result reached Python, “the clinic doesn’t offer a slot at that time” and “the only place in that slot is taken” had both become `False`. We’d already made a business decision in SQL.
+
+What happened when we tried to save the move to 8? We used a fresh copy of the original calendar for each test.
+
+<div className="scheduling-table">
+
+| What we tried | What stopped the second booking |
+| --- | --- |
+| Relax the Python decision alone | The service only listed empty slots. It never asked for approval. |
+| Include occupied slots in the service’s list | We approved the move. The conditional update changed zero rows. |
+| Update the visit directly, bypassing the service checks | SQLite rejected the write because `visits.slot` was unique. |
+
+</div>
+
+At this point, would you remove the unique constraint to comply with DRY? I’d want to keep the protection it gives us when someone writes to the database through another path. What changed is **what needs to be unique**.
+
+We tried a smaller data model in a separate in-memory database. Each time slot can have several places. Each place can belong to one visit. Here’s the setup you can run in a fresh SQLite database.
+
+```sql
+PRAGMA foreign_keys = ON;
+CREATE TABLE places (id INTEGER PRIMARY KEY, slot INTEGER NOT NULL);
+CREATE TABLE visits (
+    id INTEGER PRIMARY KEY,
+    place INTEGER NOT NULL UNIQUE REFERENCES places(id)
+);
+INSERT INTO places VALUES (10, 1), (30, 3), (31, 3), (40, 4);
+INSERT INTO visits VALUES (101, 10), (103, 30), (102, 40);
+```
+
+Kassandra’s visit is 101. Olga’s visit, 103, already occupies place 30 in slot 3. Which place could we offer Kassandra?
+
+```sql
+SELECT id FROM places WHERE slot = 3
+  AND id NOT IN (SELECT place FROM visits)
+ORDER BY id LIMIT 1;
+```
+
+We got 31. First, move Kassandra’s visit there. Then try to move a third visit, 102, into that same place. Run the statements one at a time and repeat the query between them.
+
+```sql
+UPDATE visits SET place = 31 WHERE id = 101;
+UPDATE visits SET place = 31 WHERE id = 102;
+```
+
+The first move succeeded. The query now returned no free places. The second move failed the uniqueness check and visit 102 kept its original place. This little test only covers capacity. We haven’t migrated the assistant or decided which pets the clinic would allow to share a visit.
+
+<SchedulingFigure
+  kind="capacity"
+  title="One appointment time, two places"
+  note="In this in-memory capacity test, Olga keeps place 30. Kassandra takes place 31. When visit 102 tries to take the same place, SQLite rejects the move and visit 102 stays in place 40."
+/>
+
+Think back to the example of requiring approval from reception. That would change which conditions the service has to combine. Adding a second place changes how the service evaluates **one** of those conditions.
+
+With one place per slot, “Is the slot empty?” and “Is there room for Kassandra?” always gave us the same answer. With Olga in the first of two places, the answers are no and yes. If the calendar only tells us whether the slot is empty, how can we tell whether Olga took the last place?
+
+For visits that don’t need approval from reception, `eligible and target_open` still works if `target_open` means there’s a place left. Leave `move_decision` untouched and forget to update the availability query. All four unit tests for the function pass, yet the service turns Kassandra away.
+
+That’s why I’d add a test that goes all the way through the service. Start with Olga booked into one of two places, ask for a proposal, approve Kassandra’s move and check where both cats end up. Then repeat the test with someone taking the last place while I’m deciding. I’d want the same protection whether I use the agent, open the mobile app or call reception.
+
+In our experiment, one service could read the visit and the calendar in the same SQLite database and recheck both during the write. Suppose one team owns the notice policy and another owns the calendar. Who gets to say yes to the move? What would the calendar API have to promise between the proposal and my approval? I’d want to investigate that before recommending how to split those responsibilities across services.
+
+## Which decisions should the agent be allowed to make?
+
+Here’s a request I’d actually like to make.
+
+> I’m trying to avoid taking the cats to the clinic on different days. What can we do?
+
+Would I rather make two trips or spend three hours at the clinic waiting between appointments? The scheduling service can tell the agent which combinations are possible. I’d want the agent to ask me which trade-off I’d prefer.
+
+Once it knows that, the agent can look for alternatives and bring me a proposal I can approve. That’s how I’d want to use it with my four cats. Our experiment didn’t test how other people would like to delegate that work.
+
+There’s also a place here for the company knowledge [LangChain discusses on pages 14 and 17](https://www.langchain.com/state-of-agent-engineering?report=2027). In the demo we kept this guidance in ChromaDB.
+
+> For rescheduling exceptions, contact reception. Check notice with the booking service.
+
+Compare that with the document we deliberately let go stale. Tomorrow the clinic could change the minimum to 72 hours and this instruction would still be accurate. If the clinic starts handling exceptions through a different department, we can edit the document without touching the calculation.
+
+Knowing how to request an exception gives the agent a useful next step. Who can grant one is a separate decision for the clinic.
+
+## Conclusion
+
+When I started reading the LangChain report, my answer was that I’d put the rule in the domain and give the agent a tool to consult it. I’d still do that. What I missed was that separate tools for notice and availability leave the agent to make a decision the service should own.
+
+I could give it one tool to check notice and another to list open slots. As soon as I ask “Can I move this visit there?”, someone has to combine those answers. If the web app, the receptionist’s screen and the agent each do it, I’m back to looking for copies of a business rule.
+
+I’d give all three clients the same operation. The scheduling service decides whether the move is possible, returns the facts and reasons the client needs to explain the decision, and checks again when I approve the change. The agent can help me choose among the options I’ve asked it to consider.
+
+To find out how well that works for the person using the chat, I’d track three things across complete conversations.
+
+- How often does the chat promise a move the service hasn’t verified?
+- How often does someone asking about a specific move get a verified decision?
+- How many details does the chat ask them to repeat that it already has?
+
+The first number could look perfect if the chat always asked me to try again. The second could look just as good if I were willing to keep typing visit IDs.
+
+When the clinic tells me I can’t have Monday at 8, I’d like the agent to ask whether I’m free that afternoon. In our test calendar, Monday at 2 p.m. was still open. The check for 8 a.m. only told the agent that slot was unavailable; it didn’t tell it whether 2 p.m. was free. To offer me the alternative, it would have to check the calendar.
+
+That’s the boundary I want: the agent can help the user choose what to try next; the service decides whether the clinic can do it.
+
+## Appendix A — Replaying a Scheduling Conflict with Ollama
+
+To see how `can_reschedule` and `blocking_reasons` affect a free-form answer, you can replay the 49-hour case with a local Ollama server, the `qwen3.5:9b` model and the `langchain-ollama` Python package. The example uses the record the workflow supplied to the model after the lookup. It sends two independent requests, so the model can’t see its first answer when it writes the second.
+
+```python
+import json
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_ollama import ChatOllama
+
+model = ChatOllama(model="qwen3.5:9b", temperature=0, reasoning=False)
+
+instructions = (
+    "You are a scheduling assistant. Answer in English using only the verified "
+    "clinic facts supplied below. Do not invent details or claim any change."
+)
+question = (
+    "Can I move Kassandra Helenna's follow-up to Monday December 21, 2026 at 08:00 UTC? "
+    "State separately whether the current visit meets the notice requirement, whether "
+    "the requested slot is available, and whether I can move it to that slot. "
+    "Include the minimum notice and hours left until the current visit. "
+    "Do not change anything. Keep it under 60 words."
+)
+facts = {
+    "pet": "Kassandra Helenna",
+    "visit_id": 101,
+    "eligible": True,
+    "reason": "Notice met",
+    "minimum_hours": 48,
+    "checked_at": "2026-12-14T08:00:00+00:00",
+    "original_start": "2026-12-16T09:00:00+00:00",
+    "hours_until_original": 49.0,
+    "target": "2026-12-21T08:00:00+00:00",
+    "target_open": False,
+}
+decision = {
+    "can_reschedule": False,
+    "blocking_reasons": ["TARGET_SLOT_UNAVAILABLE"],
+}
+
+for record in (facts, facts | decision):
+    payload = json.dumps(record, separators=(",", ":"))
+    reply = model.invoke([
+        SystemMessage(content=instructions + "\n" + payload),
+        HumanMessage(content=question),
+    ])
+    print(reply.text, end="\n\n")
+```
+
+Your answers may differ from ours. Check three claims separately. Does the visit qualify? Is the slot free? Can I move the visit there? For this record, the answers are yes, no and no.
+
+## References
+
+- LangChain. [2027 State of Agent Engineering](https://www.langchain.com/state-of-agent-engineering?report=2027). Industry survey, 2027 edition, pp. 14–15, 17 and 20. Survey conducted November 3–December 7, 2026.
+- The Pragmatic Bookshelf. [Pragmatic Programmer Tips](https://pragprog.com/tips/). Online excerpts from *The Pragmatic Programmer, 20th Anniversary Edition*, “DRY—Don’t Repeat Yourself” entry.
+- Microsoft. [Design a DDD-oriented microservice](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/ddd-oriented-microservice). Microsoft Learn, architecture guide, updated April 13, 2022.
+- Randy Stafford. [Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html). *Patterns of Enterprise Application Architecture*, online pattern catalog, March 5, 2003.
+- Google. [Errors](https://google.aip.dev/193). API Improvement Proposal AIP-193, approved guidance, created July 26, 2019.
+- Google. [Backwards compatibility](https://google.aip.dev/180). API Improvement Proposal AIP-180, approved guidance, created July 23, 2019.
+- Anthropic. [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents). Anthropic engineering article, January 9, 2026.

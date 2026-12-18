@@ -1,0 +1,45 @@
+.prose .scheduling-table table {
+	display: table;
+	width: 100%;
+}
+
+.prose .scheduling-table :is(th, td, code) {
+	white-space: normal;
+}
+
+.prose .scheduling-table code {
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+	.prose .scheduling-table th {
+		font-size: 0.875rem;
+		line-height: 1.4;
+	}
+
+	.prose .scheduling-table :is(th, td) {
+		padding: 0.6rem 0.35rem;
+		vertical-align: top;
+	}
+
+	.prose .scheduling-table.scores :is(th, td) {
+		font-size: 0.8125rem;
+		padding-inline: 0.125rem;
+	}
+
+	.prose .scheduling-table.scores :is(th, td):not(:first-child) {
+		width: 18%;
+		text-align: center;
+	}
+}
+
+.prose .scheduling-table th code {
+	white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+	.prose .scheduling-table :is(th, td) {
+		padding-inline: 0.1875rem;
+		font-size: 0.875rem;
+	}
+}

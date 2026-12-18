@@ -10,6 +10,18 @@ svg[id^="mermaid"] {
 	margin: 50px auto;
 }
 
+html.dark svg[id^="mermaid"] :is(.flowchart-link, .edgePaths .path) {
+	/* biome-ignore lint/complexity/noImportantStyles: Overrides Mermaid's ID-specific SVG strokes in dark mode. */
+	stroke: #a8a29e !important;
+}
+
+html.dark svg[id^="mermaid"] .marker {
+	/* biome-ignore lint/complexity/noImportantStyles: Overrides Mermaid's ID-specific SVG fill in dark mode. */
+	fill: #a8a29e !important;
+	/* biome-ignore lint/complexity/noImportantStyles: Overrides Mermaid's ID-specific SVG strokes in dark mode. */
+	stroke: #a8a29e !important;
+}
+
 .isolation-flow {
 	--flow-surface: #fafaf9;
 	--flow-card: #ffffff;
