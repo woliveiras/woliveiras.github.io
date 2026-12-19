@@ -51,7 +51,7 @@ What else would the agent need to give me a useful answer?
 
 I have four cats, and I could use some help keeping track of their appointments and vaccinations.
 
-I worked with Codex to build a scheduling assistant and run the experiments in this article. I used my cats’ names in the test data; the clinic, its rules and all the appointments were fictional. The clinic requires at least 48 hours’ notice before the **original** appointment.
+I worked with Codex to build a scheduling assistant and run the experiments in this article. You can find the code and the recorded replies in [Pet Health Assistant v0.1.1](https://github.com/woliveiras/pet-health-assistant/tree/v0.1.1). I used my cats’ names in the test data; the clinic, its rules and all the appointments were fictional. The clinic requires at least 48 hours’ notice before the **original** appointment.
 
 In one test, Kassandra’s follow-up is 49 hours away, so it meets the notice requirement. I’d like to move it to Monday at 8 a.m., but Olga already has that slot.
 
@@ -743,7 +743,29 @@ When the clinic tells me I can’t have Monday at 8, I’d like the agent to ask
 
 That’s the boundary I want: the agent can help the user choose what to try next; the service decides whether the clinic can do it.
 
-## Appendix A — Replaying a Scheduling Conflict with Ollama
+## Appendix A — Replaying the scheduling conflict
+
+### Compare the recorded answers offline
+
+If you want to see exactly what Qwen said about Kassandra’s appointment, download [Pet Health Assistant v0.1.1](https://github.com/woliveiras/pet-health-assistant/tree/v0.1.1) once.
+
+```sh
+git clone --branch v0.1.1 --depth 1 https://github.com/woliveiras/pet-health-assistant.git
+cd pet-health-assistant
+```
+
+From here you can work offline with Python 3.12 or 3.13. Both scripts use only the standard library. You won’t need an API key, Ollama or a model download.
+
+```sh
+python3 scripts/replay_conflict.py
+python3 scripts/report.py
+```
+
+The first command prints the question, the two records the model received and the replies it gave. Look for `target_open`. It’s `false` in both records. The second also includes `can_reschedule: false` and lists `TARGET_SLOT_UNAVAILABLE` among the reasons. Compare what each reply says you can do with that slot.
+
+The second command rebuilds the tables and the outcome matrix from the saved scores. You can compare the output with the [archived report](https://github.com/woliveiras/pet-health-assistant/blob/v0.1.1/results/business-logic-placement/summary.md). Neither command asks the model for a new answer.
+
+### Run the same case with Ollama
 
 To see how `can_reschedule` and `blocking_reasons` affect a free-form answer, you can replay the 49-hour case with a local Ollama server, the `qwen3.5:9b` model and the `langchain-ollama` Python package. The example uses the record the workflow supplied to the model after the lookup. It sends two independent requests, so the model can’t see its first answer when it writes the second.
 
@@ -796,6 +818,7 @@ Your answers may differ from ours. Check three claims separately. Does the visit
 
 ## References
 
+- William Oliveira. [Pet Health Assistant](https://github.com/woliveiras/pet-health-assistant/tree/v0.1.1). Source code and experiment archive, GitHub, v0.1.1, commit `efb2004`, December 19, 2026.
 - LangChain. [2027 State of Agent Engineering](https://www.langchain.com/state-of-agent-engineering?report=2027). Industry survey, 2027 edition, pp. 14–15, 17 and 20. Survey conducted November 3–December 7, 2026.
 - The Pragmatic Bookshelf. [Pragmatic Programmer Tips](https://pragprog.com/tips/). Online excerpts from *The Pragmatic Programmer, 20th Anniversary Edition*, “DRY—Don’t Repeat Yourself” entry.
 - Microsoft. [Design a DDD-oriented microservice](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/ddd-oriented-microservice). Microsoft Learn, architecture guide, updated April 13, 2022.
